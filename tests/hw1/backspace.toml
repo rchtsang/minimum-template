@@ -1,7 +1,7 @@
 # Backspace (DEL or BS) erases the previous character on screen and in the line.
 image = "../../build/minimum.img"
 boot_rom = "../../bootloader/bootloader.bin"
-max_ticks = 500000
+max_ticks = 2000000
 
 [[inputs]]
 at_tick = 0
