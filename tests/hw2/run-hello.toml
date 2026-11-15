@@ -1,0 +1,13 @@
+# run starts a program, which writes to the console, then the shell prompts again.
+image = "../../build/tests/hw2/run-hello/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 1000000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "run greet\n"
+
+[assert]
+uart0_contains = "msh> run greet\nhello from greet\nmsh> "
+uart0_not_contains = ["panic"]

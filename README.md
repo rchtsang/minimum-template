@@ -29,8 +29,10 @@ make clean
 
 ## Where things are
 
-- `kernel/`: your code. Start with `kernel/main.c` and `kernel/irq.c`.
-- `include/`: every interface, grouped as `platform/`, `kernel/` and `util/`.
+- `kernel/`: your kernel. Start with `kernel/main.c` and `kernel/irq.c`.
+- `user/prog/`: your programs (from HW2); `user/include/` is the program API.
+- `include/`: every kernel interface, grouped as `platform/`, `kernel/`, `util/`
+  and `uapi/` (shared with programs).
 - `docs/contract.md`: what the platform and the tests expect, per homework.
   Read it before starting each homework.
 - `tests/hwN/`: public tests.

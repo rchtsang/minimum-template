@@ -1,0 +1,13 @@
+# run passes the command's words as argv, with argv[0] the program name.
+image = "../../build/tests/hw2/run-args/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 1000000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "run showargs a  bb ccc\n"
+
+[assert]
+uart0_contains = "\nargc=4:showargs,a,bb,ccc\nmsh> "
+uart0_not_contains = ["panic"]

@@ -1,0 +1,13 @@
+# run reports a nonzero exit status.
+image = "../../build/tests/hw2/run-status/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 1000000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "run fail\nrun pass\n"
+
+[assert]
+uart0_contains = "msh> run fail\nfail: exit status 3\nmsh> run pass\nmsh> "
+uart0_not_contains = ["panic"]

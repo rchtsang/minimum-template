@@ -1,0 +1,13 @@
+# run reports a program that does not exist.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 1000000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "run nosuch\n"
+
+[assert]
+uart0_contains = "msh> run nosuch\nrun: nosuch: no such program\nmsh> "
+uart0_not_contains = ["panic"]

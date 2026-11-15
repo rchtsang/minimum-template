@@ -32,6 +32,14 @@ SECTIONS
     *(.rodata*)
   } :kernel
 
+  /* Program registry (include/kernel/program.h). */
+  programs : AT(ADDR(programs) - 0x80000000)
+  {
+    __start_programs = .;
+    KEEP(*(programs))
+    __stop_programs = .;
+  } :kernel
+
   .data : AT(ADDR(.data) - 0x80000000)
   {
     *(.data*)

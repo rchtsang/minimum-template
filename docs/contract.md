@@ -9,6 +9,8 @@ earlier section changes.
 | Path | Owner | Notes |
 |---|---|---|
 | `kernel/` | **you** | Your kernel. Add any files and subdirectories. |
+| `user/prog/` | **you** | Your programs (from HW2). |
+| `user/include/`, `user/lib/` | supplied | The program API and its library (from HW2) |
 | `bootloader/` | supplied | Boot ROM (`bootloader.bin`) |
 | `platform/` | supplied | Startup, exception vectors, linker script, block driver, `panic` |
 | `lib/` | supplied | Support code (`util/`), default `selftest()` |
@@ -17,8 +19,9 @@ earlier section changes.
 | `Makefile`, `docs/` | supplied | |
 
 New homework material arrives by `git pull upstream hwN`. Those updates only
-ever **add** files under `kernel/` (starter skeletons) and never change a file
-that already exists there, so they merge without conflicts as long as you
+ever **add** files under `kernel/` and `user/prog/` (starter skeletons and
+stubs, named so they won't collide with yours, e.g. `kernel/hw2_stubs.c`) and
+never change a file that already exists there, so they merge without conflicts as long as you
 leave the supplied paths alone. If you need different behavior from a
 supplied file, ask; don't edit it.
 
@@ -32,8 +35,8 @@ Headers are included by their layer:
 
 ## Build
 
-- `make` compiles every `.c` and `.S` under `kernel/`, plus the supplied code,
-  into `build/kernel.elf`. Do not edit the `Makefile`.
+- `make` compiles every `.c` and `.S` under `kernel/` and `user/`, plus the
+  supplied code, into `build/kernel.elf`. Do not edit the `Makefile`.
 - `make image` packages `build/minimum.img`; `make run` boots it in the minemu
   TUI.
 - Code is C11, freestanding, built with `-Wall -Wextra -Werror`. There is no C
@@ -52,7 +55,7 @@ define them as panicking stubs):
 | `irq_handler()` | on every interrupt: SVC mode, IRQs masked, interrupted context already saved | `<kernel/irq.h>` |
 
 `kernel_main` must call, in order: `console_init()`, `irq_enable_cpu()`,
-`selftest()`, then start the shell. `selftest()` does nothing in a normal
+`proc_init()` (from HW2), `selftest()`, then start the shell. `selftest()` does nothing in a normal
 build; a test build replaces it with a test (see below).
 
 Any other exception (undefined instruction, SVC, abort) is reported on the
@@ -65,9 +68,11 @@ Each public test is `tests/hwN/NAME.toml`, run with `minemu test`:
 
 - **Shell tests** boot your normal image, type into UART0 (`[[inputs]]`), and
   check what your kernel prints.
-- **Selftests** also have a `tests/hwN/NAME.c` that defines `selftest()`. It
-  is linked into a separate image (under `build/tests/`) in place of the
-  default, and runs inside your kernel, using only the declared interfaces. It
+- **Selftests** also have a `tests/hwN/NAME.c` that defines `selftest()` (and
+  may define test programs). It is linked into a separate image (under
+  `build/tests/`) in place of the default, and runs inside your kernel, using
+  only the declared interfaces. From HW2 it runs as process 1 and drives your
+  kernel through the program API. It
   reports with `TEST_PASS(code)` (TRACE `0x2.......`) or `TEST_FAIL(code)`
   (`0xf.......`), and the manifest checks for the pass value.
 
@@ -102,3 +107,56 @@ same two kinds.
 | `echo ARGS...` | Prints the words after `echo`, separated by single spaces, then `\n` |
 | `help` | Lists the commands |
 | Unknown command | Prints `NAME: command not found\n`, where `NAME` is the first word |
+
+## HW2: system calls and processes
+
+**Interfaces you implement:**
+
+- `<kernel/syscall.h>`: `syscall_dispatch` and the `copy_*_user` helpers.
+- `<kernel/proc.h>`: `proc_init`, `proc_spawn`, `proc_exit`, `proc_waitpid`,
+  `proc_current_pid`.
+- `<kernel/sched.h>`: `sched_yield`.
+- The HW1 `console_getc()` must now yield to other ready processes while it
+  waits.
+
+**Supplied:**
+
+- `<kernel/context.h>`: `context_switch`, `context_init`, and a pool of
+  8 KiB kernel stacks (`kstack_alloc`/`kstack_free`).
+- `<kernel/program.h>`: the program registry.
+- The program library in `user/lib/`, which calls your `syscall_dispatch`.
+
+**Programs** live in `user/prog/` and register with `PROGRAM(name, main)`,
+where `main` is `int main(int argc, char *argv[])`. They may use only the
+program API (`<unistd.h>`, `<spawn.h>`, `<sys/wait.h>`, `<errno.h>`) and
+`<util/string.h>`, never kernel internals. That is what lets the same
+programs run as user processes from HW5. Until then they run as kernel-mode
+processes inside your kernel.
+
+**System calls** (numbers in `<uapi/syscall.h>`; every call returns a negative
+errno on failure):
+
+| Call | Requirement |
+|---|---|
+| `write(fd, buf, len)` | fds 1 and 2 write to the console and return `len`; other fds return `-EBADF` |
+| `read(fd, buf, len)` | fd 0 waits for console input and returns 1 to `len` bytes; other fds return `-EBADF` |
+| `spawn(name, argv)` | Creates a child running the program, with a copy of `argv` (`argv` may be `NULL`: the child gets `{name, NULL}`). Errors: `-ENOENT`, `-EAGAIN` (16 processes including zombies and process 1), `-E2BIG` |
+| `exit(status)` | Ends the caller. Returning from `main` does the same. |
+| `waitpid(pid, &status, 0)` | Waits for and reaps a child (`pid -1`: any child); returns its pid and stores its exit status. Error: `-ECHILD` if no matching child |
+| `getpid()` | The boot thread is process 1; children get 2, 3, ... |
+| `yield()` | Lets other ready processes run |
+
+**Scheduling** is cooperative and first-in, first-out. `spawn` puts the child
+at the tail of the ready queue and returns without switching. `yield` (and a
+waiting `waitpid` or `read`) moves the caller to the tail and runs the head.
+When a process exits, its children are re-parented to process 1.
+
+**Shell:** `run NAME ARGS...` spawns `NAME` with `argv = {NAME, ARGS..., NULL}`
+and waits for it.
+
+| Case | Prints |
+|---|---|
+| No such program | `run: NAME: no such program\n` |
+| Exit status not 0 | `NAME: exit status N\n` |
+| Exit status 0 | nothing extra |
+

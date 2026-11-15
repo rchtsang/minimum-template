@@ -1,5 +1,7 @@
-# minimum build [supplied]. Student code lives in kernel/; nothing here needs
-# editing. Every .c and .S under kernel/ is compiled automatically.
+# minimum build [supplied]. Student code lives in kernel/ and user/prog/;
+# nothing here needs editing. Every .c and .S under them is compiled
+# automatically. Until HW5, programs (user/prog/ and user/lib/) are linked
+# into the kernel image.
 #
 #   make                  build build/kernel.elf
 #   make image            package build/minimum.img
@@ -16,7 +18,7 @@ BUILD ?= build
 # A test build swaps in its own selftest() definition.
 SELFTEST ?= lib/selftest.c
 
-SOURCES := $(sort $(shell find platform kernel -name '*.c' -o -name '*.S') \
+SOURCES := $(sort $(shell find platform kernel user -name '*.c' -o -name '*.S') \
 	$(filter-out lib/selftest.c,$(shell find lib -name '*.c' -o -name '*.S')) \
 	$(SELFTEST))
 OBJECTS := $(patsubst %,$(BUILD)/obj/%.o,$(SOURCES))
@@ -26,7 +28,7 @@ IMAGE := $(BUILD)/minimum.img
 BOOT_ROM := bootloader/bootloader.bin
 
 ARCH_FLAGS := -mcpu=cortex-a9 -marm -mfloat-abi=soft
-CPPFLAGS := -Iinclude
+CPPFLAGS := -Iinclude -Iuser/include
 CFLAGS := $(ARCH_FLAGS) -std=c11 -ffreestanding -fno-builtin -fno-stack-protector \
 	-fdata-sections -ffunction-sections -O1 -g -Wall -Wextra -Werror -MMD -MP
 ASFLAGS := $(ARCH_FLAGS) -ffreestanding -MMD -MP

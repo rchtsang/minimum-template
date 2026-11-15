@@ -1,0 +1,7 @@
+# Selftest: cooperative scheduling runs ready processes first-in, first-out.
+image = "../../build/tests/hw2/yield-order/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 1000000
+
+[assert]
+trace_values = [0x20000210]
