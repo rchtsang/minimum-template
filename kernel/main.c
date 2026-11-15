@@ -9,9 +9,9 @@
 #include <kernel/panic.h>
 #include <kernel/selftest.h>
 
-void kernel_main(const struct memu_boot_info *boot_info) {
+void kernel_main(const struct boot_info *boot_info) {
     (void)boot_info;
 
-    /* HW1: console_init(); irq_enable_cpu(); selftest(); then run the shell. */
+    /* HW1: console_init(); irq_enable_all(); selftest(); then run the shell. */
     panic("kernel_main: not implemented");
 }

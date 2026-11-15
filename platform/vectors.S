@@ -9,7 +9,7 @@
  * kernel stack too.
  *
  * Undefined instruction, SVC, and aborts: a full trap frame
- * (struct memu_trap_frame) is saved on the mode's own stack and
+ * (struct trap_frame) is saved on the mode's own stack and
  * platform_exception() reports it and panics. Later homeworks route SVC and
  * user faults to kernel handlers.
  */
@@ -22,9 +22,9 @@
 .extern platform_unexpected_reset
 
 .section .vectors, "ax", %progbits
-.global memu_vectors
-.type memu_vectors, %function
-memu_vectors:
+.global vectors
+.type vectors, %function
+vectors:
     b platform_unexpected_reset
     b platform_undefined_entry
     b platform_svc_entry
@@ -51,8 +51,8 @@ platform_irq_entry:
     rfeia sp!
 
 /*
- * Saves a struct memu_trap_frame on the current mode's stack.
- * id: MEMU_EXCEPTION_*; pc_offset: lr - faulting pc; fault: 1 to record DFSR/DFAR.
+ * Saves a struct trap_frame on the current mode's stack.
+ * id: EXCEPTION_*; pc_offset: lr - faulting pc; fault: 1 to record DFSR/DFAR.
  */
 .macro TRAP_ENTRY name, id, pc_offset, fault
 \name:

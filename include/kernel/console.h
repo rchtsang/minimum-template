@@ -7,7 +7,7 @@
 /*
  * Configures UART0 receive interrupts at the device and enables the UART0
  * source at the interrupt controller. CPU interrupts stay masked until
- * kernel_main calls irq_enable_cpu().
+ * kernel_main calls irq_enable_all().
  */
 void console_init(void);
 /* Transmits one byte, polling for TX ready. Safe with IRQs masked. */

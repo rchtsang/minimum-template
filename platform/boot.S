@@ -9,40 +9,40 @@
 .arm
 
 .section .bootstrap.text, "ax", %progbits
-.global memu_bootstrap
-.type memu_bootstrap, %function
-.extern memu_vectors
+.global _start
+.type _start, %function
+.extern vectors
 .extern kernel_main
 .extern platform_kernel_returned
 
-memu_bootstrap:
+_start:
     mov r8, r0
     cpsid if
 
-    ldr r0, =__memu_svc_stack_top_paddr
+    ldr r0, =__svc_stack_top_paddr
     msr cpsr_c, #0xd3
     mov sp, r0
-    ldr r0, =__memu_irq_stack_top_paddr
+    ldr r0, =__irq_stack_top_paddr
     msr cpsr_c, #0xd2
     mov sp, r0
-    ldr r0, =__memu_abt_stack_top_paddr
+    ldr r0, =__abt_stack_top_paddr
     msr cpsr_c, #0xd7
     mov sp, r0
-    ldr r0, =__memu_und_stack_top_paddr
+    ldr r0, =__und_stack_top_paddr
     msr cpsr_c, #0xdb
     mov sp, r0
     msr cpsr_c, #0xd3
 
-    bl memu_bootstrap_map
+    bl bootstrap_map
     ldr r0, =0x40010000
     mcr p15, 0, r0, c2, c0, 0
     mov r0, #0
     mcr p15, 0, r0, c8, c7, 0
     mov r0, #1
     mcr p15, 0, r0, c1, c0, 0
-    ldr r0, =memu_vectors
+    ldr r0, =vectors
     mcr p15, 0, r0, c12, c0, 0
-    ldr r0, =memu_bootstrap_high
+    ldr r0, =bootstrap_high
     bx r0
 
 /*
@@ -86,7 +86,7 @@ memu_bootstrap:
     bne 2b
 .endm
 
-memu_bootstrap_map:
+bootstrap_map:
     /* Page directory at 0x40010000. */
     ZERO_TABLE 0x40010000
 
@@ -126,17 +126,17 @@ memu_bootstrap_map:
     bx lr
 
 .section .text.startup, "ax", %progbits
-.global memu_bootstrap_high
-.type memu_bootstrap_high, %function
-memu_bootstrap_high:
+.global bootstrap_high
+.type bootstrap_high, %function
+bootstrap_high:
     msr cpsr_c, #0xd3
-    ldr sp, =__memu_svc_stack_top
+    ldr sp, =__svc_stack_top
     msr cpsr_c, #0xd2
-    ldr sp, =__memu_irq_stack_top
+    ldr sp, =__irq_stack_top
     msr cpsr_c, #0xd7
-    ldr sp, =__memu_abt_stack_top
+    ldr sp, =__abt_stack_top
     msr cpsr_c, #0xdb
-    ldr sp, =__memu_und_stack_top
+    ldr sp, =__und_stack_top
     msr cpsr_c, #0xd3
     mov r0, r8
     bl kernel_main

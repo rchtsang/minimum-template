@@ -4,12 +4,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define MEMU_EXCEPTION_UNDEFINED (-4)
-#define MEMU_EXCEPTION_SVC (-3)
-#define MEMU_EXCEPTION_PREFETCH_ABORT (-2)
-#define MEMU_EXCEPTION_DATA_ABORT (-1)
+#define TRAP_UNDEFINED (-4)
+#define TRAP_SVC (-3)
+#define TRAP_PREFETCH_ABORT (-2)
+#define TRAP_DATA_ABORT (-1)
 
-struct memu_trap_frame {
+struct trap_frame {
     uint32_t r[13];
     uint32_t return_lr;
     uint32_t spsr;
@@ -22,13 +22,13 @@ struct memu_trap_frame {
     uint32_t reserved;
 };
 
-_Static_assert(sizeof(struct memu_trap_frame) == 88, "trap-frame size");
-_Static_assert(_Alignof(struct memu_trap_frame) == 4, "trap-frame alignment");
-_Static_assert(offsetof(struct memu_trap_frame, return_lr) == 52, "trap-frame lr offset");
-_Static_assert(offsetof(struct memu_trap_frame, spsr) == 56, "trap-frame spsr offset");
-_Static_assert(offsetof(struct memu_trap_frame, exception_id) == 60, "trap-frame id offset");
-_Static_assert(offsetof(struct memu_trap_frame, fault_pc) == 64, "trap-frame pc offset");
-_Static_assert(offsetof(struct memu_trap_frame, user_sp) == 76, "trap-frame user sp offset");
+_Static_assert(sizeof(struct trap_frame) == 88, "trap-frame size");
+_Static_assert(_Alignof(struct trap_frame) == 4, "trap-frame alignment");
+_Static_assert(offsetof(struct trap_frame, return_lr) == 52, "trap-frame lr offset");
+_Static_assert(offsetof(struct trap_frame, spsr) == 56, "trap-frame spsr offset");
+_Static_assert(offsetof(struct trap_frame, exception_id) == 60, "trap-frame id offset");
+_Static_assert(offsetof(struct trap_frame, fault_pc) == 64, "trap-frame pc offset");
+_Static_assert(offsetof(struct trap_frame, user_sp) == 76, "trap-frame user sp offset");
 
 
 #endif
