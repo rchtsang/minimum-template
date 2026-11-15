@@ -1,0 +1,8 @@
+# The shell prints its prompt after booting.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 500000
+
+[assert]
+uart0_contains = "msh> "
+uart0_not_contains = ["panic"]

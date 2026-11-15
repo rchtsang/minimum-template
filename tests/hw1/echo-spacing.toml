@@ -1,0 +1,13 @@
+# Arguments are separated by runs of spaces and printed with single spaces.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 500000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "echo   one   two  \n"
+
+[assert]
+uart0_contains = "\none two\nmsh> "
+uart0_not_contains = ["panic"]

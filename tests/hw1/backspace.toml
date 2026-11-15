@@ -1,0 +1,13 @@
+# Backspace (DEL or BS) erases the previous character on screen and in the line.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 500000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "echo helo\u007flo\n"
+
+[assert]
+uart0_contains = "\nhello\nmsh> "
+uart0_not_contains = ["panic", "helolo"]

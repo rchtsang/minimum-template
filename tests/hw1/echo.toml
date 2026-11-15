@@ -1,0 +1,13 @@
+# echo prints its arguments; typed input is echoed back.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 500000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "echo hello world\n"
+
+[assert]
+uart0_contains = "msh> echo hello world\nhello world\nmsh> "
+uart0_not_contains = ["panic"]

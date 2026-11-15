@@ -1,0 +1,13 @@
+# Input that arrives long after boot is still received (the kernel waits for it).
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 500000
+
+[[inputs]]
+at_tick = 400000
+uart = 0
+data = "echo late\n"
+
+[assert]
+uart0_contains = "\nlate\nmsh> "
+uart0_not_contains = ["panic"]

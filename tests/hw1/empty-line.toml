@@ -1,0 +1,13 @@
+# An empty line just prints a new prompt.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 500000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "\n\necho ok\n"
+
+[assert]
+uart0_contains = "msh> \nmsh> \nmsh> echo ok\nok\nmsh> "
+uart0_not_contains = ["panic", "command not found"]

@@ -1,0 +1,33 @@
+name: template
+
+on:
+  push:
+    branches: ["hw*"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the ARM toolchain
+        run: sudo apt-get update && sudo apt-get install --yes gcc-arm-none-eabi binutils-arm-none-eabi make
+      - name: Build the kernel and check the Boot ROM
+        run: |
+          make
+          make -C bootloader check
+
+  ownership:
+    # hwN must only add files under student-owned paths relative to hw(N-1).
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref_name, 'hw') && github.ref_name != 'hw1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare with the previous homework branch
+        run: |
+          n=${GITHUB_REF_NAME#hw}
+          previous="origin/hw$((n - 1))"
+          git fetch origin "hw$((n - 1))"
+          scripts/check-ownership.sh "$previous"

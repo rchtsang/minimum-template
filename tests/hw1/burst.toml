@@ -1,0 +1,13 @@
+# Several lines arriving at once are all processed, in order.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 500000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "echo one\necho two\necho three\n"
+
+[assert]
+uart0_contains = "\none\nmsh> echo two\ntwo\nmsh> echo three\nthree\nmsh> "
+uart0_not_contains = ["panic"]
