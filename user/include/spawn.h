@@ -5,6 +5,8 @@
 #ifndef SPAWN_H
 #define SPAWN_H
 
+#include <stddef.h>
+
 #include <uapi/limits.h>
 #include <uapi/types.h>
 
