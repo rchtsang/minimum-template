@@ -56,7 +56,29 @@ static void write_u32(uint32_t address, uint32_t value) {
     bytes[3] = (uint8_t)(value >> 24);
 }
 
+/*
+ * Copying and clearing dominate boot time: every instruction is a virtual
+ * tick, and these run once per kernel byte. Both move aligned 32-bit words,
+ * four per loop iteration, and use bytes only for unaligned edges.
+ */
 static void copy_bytes(uint32_t destination, uint32_t source, uint32_t count) {
+    if (((destination | source) & UINT32_C(3)) == 0U) {
+        volatile uint32_t *to = (volatile uint32_t *)(uintptr_t)destination;
+        const volatile uint32_t *from = (const volatile uint32_t *)(uintptr_t)source;
+        uint32_t words = count / 4U;
+        for (; words >= 4U; words -= 4U, to += 4, from += 4) {
+            to[0] = from[0];
+            to[1] = from[1];
+            to[2] = from[2];
+            to[3] = from[3];
+        }
+        for (; words != 0U; --words) {
+            *to++ = *from++;
+        }
+        destination += count & ~UINT32_C(3);
+        source += count & ~UINT32_C(3);
+        count &= UINT32_C(3);
+    }
     volatile uint8_t *to = (volatile uint8_t *)(uintptr_t)destination;
     const volatile uint8_t *from = (const volatile uint8_t *)(uintptr_t)source;
     for (uint32_t index = 0; index < count; ++index) {
@@ -65,9 +87,22 @@ static void copy_bytes(uint32_t destination, uint32_t source, uint32_t count) {
 }
 
 static void zero_bytes(uint32_t destination, uint32_t count) {
-    volatile uint8_t *bytes = (volatile uint8_t *)(uintptr_t)destination;
-    for (uint32_t index = 0; index < count; ++index) {
-        bytes[index] = 0;
+    for (; count != 0U && (destination & UINT32_C(3)) != 0U; ++destination, --count) {
+        *(volatile uint8_t *)(uintptr_t)destination = 0;
+    }
+    volatile uint32_t *words = (volatile uint32_t *)(uintptr_t)destination;
+    for (; count >= 16U; count -= 16U, words += 4) {
+        words[0] = 0;
+        words[1] = 0;
+        words[2] = 0;
+        words[3] = 0;
+    }
+    for (; count >= 4U; count -= 4U) {
+        *words++ = 0;
+    }
+    volatile uint8_t *bytes = (volatile uint8_t *)words;
+    for (; count != 0U; --count) {
+        *bytes++ = 0;
     }
 }
 

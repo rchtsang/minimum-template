@@ -41,10 +41,11 @@ Headers are included by their layer:
   TUI.
 - Code is C11, freestanding, built with `-Wall -Wextra -Werror`. There is no C
   library; use `<util/string.h>`.
-- Keep static data small. The Boot ROM clears your zero-initialized data
-  (`.bss`) one byte at a time, about 5 instructions per byte, on every boot,
-  and each test has a budget of 2,000,000 instructions in total. A 64 KiB
-  static array costs about 300,000 of them.
+- Each test has a budget of 2,000,000 instructions, of which booting takes
+  about 50,000 plus roughly half an instruction per byte of your kernel's
+  code, data, and zero-initialized data (`.bss`, which the Boot ROM clears on
+  every boot). Large static arrays therefore cost boot time; a 64 KiB array
+  costs about 25,000 instructions.
 - `make test TEST=hw1/echo` runs one public test; `make test-all HW=hw1` runs
   them all.
 
