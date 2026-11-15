@@ -1,15 +1,16 @@
 /* Platform services [supplied]: direct map, panic, IRQ masking, TRACE. */
 #include <kernel/irq.h>
+#include <kernel/panic.h>
 #include <platform/memory.h>
 #include <platform/mmio.h>
 #include <platform/trace.h>
 #include <platform/trap.h>
 
-#define DIRECT_MAP_OFFSET (MINEMU_KERNEL_DIRECT_BASE - MINEMU_RAM_BASE)
+#define DIRECT_MAP_OFFSET (MEMU_KERNEL_DIRECT_BASE - MEMU_RAM_BASE)
 #define CPSR_IRQ_MASK UINT32_C(0x80)
 
 void *pa_to_kva(uint32_t pa) {
-    if (pa < MINEMU_RAM_BASE || pa - MINEMU_RAM_BASE >= MINEMU_RAM_SIZE) {
+    if (pa < MEMU_RAM_BASE || pa - MEMU_RAM_BASE >= MEMU_RAM_SIZE) {
         panic("pa_to_kva: address outside RAM");
     }
     return (void *)(uintptr_t)(pa + DIRECT_MAP_OFFSET);
@@ -17,14 +18,14 @@ void *pa_to_kva(uint32_t pa) {
 
 uint32_t kva_to_pa(const void *kva) {
     uint32_t va = (uint32_t)(uintptr_t)kva;
-    if (va < MINEMU_KERNEL_DIRECT_BASE || va - MINEMU_KERNEL_DIRECT_BASE >= MINEMU_RAM_SIZE) {
+    if (va < MEMU_KERNEL_DIRECT_BASE || va - MEMU_KERNEL_DIRECT_BASE >= MEMU_RAM_SIZE) {
         panic("kva_to_pa: address outside the kernel direct map");
     }
     return va - DIRECT_MAP_OFFSET;
 }
 
-void minemu_trace_event(uint32_t value) {
-    MINEMU_TRACE->event = value;
+void memu_trace_event(uint32_t value) {
+    MEMU_TRACE->event = value;
 }
 
 uint32_t irq_save(void) {
@@ -45,21 +46,21 @@ void irq_enable_cpu(void) {
 
 void irq_enable_source(uint32_t source) {
     uint32_t state = irq_save();
-    MINEMU_INTERRUPT->enable |= UINT32_C(1) << source;
+    MEMU_INTERRUPT->enable |= UINT32_C(1) << source;
     irq_restore(state);
 }
 
 void irq_disable_source(uint32_t source) {
     uint32_t state = irq_save();
-    MINEMU_INTERRUPT->enable &= ~(UINT32_C(1) << source);
+    MEMU_INTERRUPT->enable &= ~(UINT32_C(1) << source);
     irq_restore(state);
 }
 
 /* Polled UART0 output, usable with IRQs masked and before the console exists. */
 static void raw_putc(char c) {
-    while ((MINEMU_UART0->status & MINEMU_UART_STATUS_TX_READY) == 0U) {
+    while ((MEMU_UART0->status & MEMU_UART_STATUS_TX_READY) == 0U) {
     }
-    MINEMU_UART0->tx_data = (uint8_t)c;
+    MEMU_UART0->tx_data = (uint8_t)c;
 }
 
 static void raw_puts(const char *s) {
@@ -77,7 +78,7 @@ static void raw_hex(uint32_t value) {
 
 static __attribute__((noreturn)) void halt(void) {
     __asm__ volatile("cpsid if" : : : "memory");
-    minemu_trace_event(PANIC_TRACE_VALUE);
+    memu_trace_event(PANIC_TRACE_VALUE);
     for (;;) {
         __asm__ volatile("wfi");
     }
@@ -92,19 +93,19 @@ void panic(const char *message) {
 }
 
 /* Called by the vectors for undefined instructions, SVC, and aborts. */
-void __attribute__((noreturn)) platform_exception(const struct minemu_trap_frame *frame) {
+void __attribute__((noreturn)) platform_exception(const struct memu_trap_frame *frame) {
     const char *name = "exception";
     switch (frame->exception_id) {
-    case MINEMU_EXCEPTION_UNDEFINED:
+    case MEMU_EXCEPTION_UNDEFINED:
         name = "undefined instruction";
         break;
-    case MINEMU_EXCEPTION_SVC:
+    case MEMU_EXCEPTION_SVC:
         name = "SVC";
         break;
-    case MINEMU_EXCEPTION_PREFETCH_ABORT:
+    case MEMU_EXCEPTION_PREFETCH_ABORT:
         name = "prefetch abort";
         break;
-    case MINEMU_EXCEPTION_DATA_ABORT:
+    case MEMU_EXCEPTION_DATA_ABORT:
         name = "data abort";
         break;
     }
@@ -113,8 +114,8 @@ void __attribute__((noreturn)) platform_exception(const struct minemu_trap_frame
     raw_puts(name);
     raw_puts(" at pc ");
     raw_hex(frame->fault_pc);
-    if (frame->exception_id == MINEMU_EXCEPTION_PREFETCH_ABORT ||
-        frame->exception_id == MINEMU_EXCEPTION_DATA_ABORT) {
+    if (frame->exception_id == MEMU_EXCEPTION_PREFETCH_ABORT ||
+        frame->exception_id == MEMU_EXCEPTION_DATA_ABORT) {
         raw_puts(" (dfsr ");
         raw_hex(frame->dfsr);
         raw_puts(", dfar ");

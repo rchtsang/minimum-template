@@ -9,7 +9,7 @@
 #ifndef UAPI_SYSCALL_H
 #define UAPI_SYSCALL_H
 
-enum syscall_number {
+enum syscall_num {
     /* HW2: console and processes */
     SYS_WRITE = 1,      /* write(fd, buf, len); fd 1/2 = console until HW4 adds fd tables */
     SYS_READ = 2,       /* read(fd, buf, len); fd 0 = console, blocks for >= 1 byte */

@@ -9,40 +9,40 @@
 .arm
 
 .section .bootstrap.text, "ax", %progbits
-.global minemu_bootstrap
-.type minemu_bootstrap, %function
-.extern minemu_vectors
+.global memu_bootstrap
+.type memu_bootstrap, %function
+.extern memu_vectors
 .extern kernel_main
 .extern platform_kernel_returned
 
-minemu_bootstrap:
+memu_bootstrap:
     mov r8, r0
     cpsid if
 
-    ldr r0, =__minemu_svc_stack_top_paddr
+    ldr r0, =__memu_svc_stack_top_paddr
     msr cpsr_c, #0xd3
     mov sp, r0
-    ldr r0, =__minemu_irq_stack_top_paddr
+    ldr r0, =__memu_irq_stack_top_paddr
     msr cpsr_c, #0xd2
     mov sp, r0
-    ldr r0, =__minemu_abt_stack_top_paddr
+    ldr r0, =__memu_abt_stack_top_paddr
     msr cpsr_c, #0xd7
     mov sp, r0
-    ldr r0, =__minemu_und_stack_top_paddr
+    ldr r0, =__memu_und_stack_top_paddr
     msr cpsr_c, #0xdb
     mov sp, r0
     msr cpsr_c, #0xd3
 
-    bl minemu_bootstrap_map
+    bl memu_bootstrap_map
     ldr r0, =0x40010000
     mcr p15, 0, r0, c2, c0, 0
     mov r0, #0
     mcr p15, 0, r0, c8, c7, 0
     mov r0, #1
     mcr p15, 0, r0, c1, c0, 0
-    ldr r0, =minemu_vectors
+    ldr r0, =memu_vectors
     mcr p15, 0, r0, c12, c0, 0
-    ldr r0, =minemu_bootstrap_high
+    ldr r0, =memu_bootstrap_high
     bx r0
 
 /*
@@ -86,7 +86,7 @@ minemu_bootstrap:
     bne 2b
 .endm
 
-minemu_bootstrap_map:
+memu_bootstrap_map:
     /* Page directory at 0x40010000. */
     ZERO_TABLE 0x40010000
 
@@ -126,17 +126,17 @@ minemu_bootstrap_map:
     bx lr
 
 .section .text.startup, "ax", %progbits
-.global minemu_bootstrap_high
-.type minemu_bootstrap_high, %function
-minemu_bootstrap_high:
+.global memu_bootstrap_high
+.type memu_bootstrap_high, %function
+memu_bootstrap_high:
     msr cpsr_c, #0xd3
-    ldr sp, =__minemu_svc_stack_top
+    ldr sp, =__memu_svc_stack_top
     msr cpsr_c, #0xd2
-    ldr sp, =__minemu_irq_stack_top
+    ldr sp, =__memu_irq_stack_top
     msr cpsr_c, #0xd7
-    ldr sp, =__minemu_abt_stack_top
+    ldr sp, =__memu_abt_stack_top
     msr cpsr_c, #0xdb
-    ldr sp, =__minemu_und_stack_top
+    ldr sp, =__memu_und_stack_top
     msr cpsr_c, #0xd3
     mov r0, r8
     bl kernel_main

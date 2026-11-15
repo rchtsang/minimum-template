@@ -1,4 +1,4 @@
-/* Kernel direct map and fatal errors. [supplied, HW1] */
+/* The kernel's direct map of RAM. [supplied, HW1] */
 #ifndef PLATFORM_MEMORY_H
 #define PLATFORM_MEMORY_H
 
@@ -10,11 +10,5 @@
  */
 void *pa_to_kva(uint32_t pa);
 uint32_t kva_to_pa(const void *kva);
-
-/* TRACE value emitted by panic() and by unexpected exceptions. */
-#define PANIC_TRACE_VALUE UINT32_C(0xdead0000)
-
-/* Prints "panic: <message>" on UART0, traces PANIC_TRACE_VALUE, and halts. */
-void panic(const char *message) __attribute__((noreturn));
 
 #endif

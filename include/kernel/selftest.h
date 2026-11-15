@@ -15,8 +15,8 @@
 void selftest(void);
 
 /* Report a test result through the TRACE device. */
-#define TEST_PASS(code) minemu_trace_event(UINT32_C(0x20000000) | ((code) & 0x0fffffffu))
-#define TEST_FAIL(code) minemu_trace_event(UINT32_C(0xf0000000) | ((code) & 0x0fffffffu))
+#define TEST_PASS(code) memu_trace_event(UINT32_C(0x20000000) | ((code) & 0x0fffffffu))
+#define TEST_FAIL(code) memu_trace_event(UINT32_C(0xf0000000) | ((code) & 0x0fffffffu))
 #define TEST_REQUIRE(condition, code) \
     do { if (!(condition)) { TEST_FAIL(code); } } while (0)
 

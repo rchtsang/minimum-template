@@ -29,8 +29,8 @@ Headers are included by their layer:
 
 | Include | Contents |
 |---|---|
-| `<platform/...>` | The machine: `mmio.h` (device registers), `trap.h`, `boot.h`, `mmu.h`, `memory.h` (`pa_to_kva`, `panic`), `block.h`, `trace.h` |
-| `<kernel/...>` | Kernel interfaces. Each function is marked *[student]* (you implement it) or *[supplied]* |
+| `<platform/...>` | The machine: `mmio.h` (device registers), `trap.h`, `boot.h`, `mmu.h`, `memory.h` (`pa_to_kva`), `block.h`, `trace.h`. Identifiers here are prefixed `MEMU_`/`memu_` |
+| `<kernel/...>` | Kernel interfaces, e.g. `panic.h`. Each function is marked *[student]* (you implement it) or *[supplied]* |
 | `<util/...>` | General helpers: `string.h` |
 
 ## Build
@@ -94,7 +94,7 @@ same two kinds.
 - Output to UART0 is polled.
 - Input is interrupt-driven: `irq_handler` claims each pending source, calls
   `console_irq()` for UART0, and writes EOI, until CLAIM reports
-  `MINEMU_IRQ_NONE`. `console_irq()` moves received bytes into a ring buffer
+  `MEMU_IRQ_NONE`. `console_irq()` moves received bytes into a ring buffer
   of at least 64 bytes, and `console_getc()` takes them out in order, waiting
   while the buffer is empty.
 

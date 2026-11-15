@@ -3,6 +3,6 @@
 
 #include <stdint.h>
 
-void minemu_trace_event(uint32_t value);
+void memu_trace_event(uint32_t value);
 
 #endif

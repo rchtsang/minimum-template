@@ -6,7 +6,7 @@
  * not change.
  */
 #include <kernel/syscall.h>
-#include <platform/memory.h>
+#include <kernel/panic.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>

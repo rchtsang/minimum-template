@@ -6,10 +6,10 @@
 #include <kernel/console.h>
 #include <kernel/irq.h>
 #include <kernel/main.h>
+#include <kernel/panic.h>
 #include <kernel/selftest.h>
-#include <platform/memory.h>
 
-void kernel_main(const struct minemu_boot_info *boot_info) {
+void kernel_main(const struct memu_boot_info *boot_info) {
     (void)boot_info;
 
     /* HW1: console_init(); irq_enable_cpu(); selftest(); then run the shell. */

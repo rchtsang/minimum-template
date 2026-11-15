@@ -3,7 +3,7 @@
 
 #include <kernel/context.h>
 #include <kernel/irq.h>
-#include <platform/memory.h>
+#include <kernel/panic.h>
 
 /*
  * The pool lives above the kernel image instead of in .bss: the Boot ROM

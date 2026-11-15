@@ -5,7 +5,7 @@
  * is empty.
  */
 #include <kernel/syscall.h>
-#include <platform/memory.h>
+#include <kernel/panic.h>
 
 long syscall_dispatch(long number, long a0, long a1, long a2, long a3) {
     (void)number;
