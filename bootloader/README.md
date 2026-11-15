@@ -30,3 +30,9 @@ make -C bootloader check
 
 All generated ELF, map, object, dependency, and binary files remain under
 `bootloader/build/`.
+
+`bootloader.bin` was built with Debian trixie's `arm-none-eabi-gcc` 14.2.1
+(`15:14.2.rel1-1`); `make check` reproduces it byte for byte only with that
+toolchain, e.g. `docker run --rm -v "$PWD:/w" -w /w debian:trixie-slim sh -c
+'apt-get update && apt-get install -y gcc-arm-none-eabi make && make -C bootloader check'`.
+
