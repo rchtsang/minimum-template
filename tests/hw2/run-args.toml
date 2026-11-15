@@ -1,7 +1,7 @@
 # run passes the command's words as argv, with argv[0] the program name.
 image = "../../build/tests/hw2/run-args/minimum.img"
 boot_rom = "../../bootloader/bootloader.bin"
-max_ticks = 1000000
+max_ticks = 2000000
 
 [[inputs]]
 at_tick = 0

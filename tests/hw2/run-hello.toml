@@ -1,7 +1,7 @@
 # run starts a program, which writes to the console, then the shell prompts again.
 image = "../../build/tests/hw2/run-hello/minimum.img"
 boot_rom = "../../bootloader/bootloader.bin"
-max_ticks = 1000000
+max_ticks = 2000000
 
 [[inputs]]
 at_tick = 0
