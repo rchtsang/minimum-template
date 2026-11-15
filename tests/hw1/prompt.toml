@@ -1,7 +1,7 @@
 # The shell prints its prompt after booting.
 image = "../../build/minimum.img"
 boot_rom = "../../bootloader/bootloader.bin"
-max_ticks = 500000
+max_ticks = 2000000
 
 [assert]
 uart0_contains = "msh> "

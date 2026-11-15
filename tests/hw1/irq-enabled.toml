@@ -1,7 +1,7 @@
 # Selftest: console_init enables UART0 receive interrupts and kernel_main unmasks IRQs.
 image = "../../build/tests/hw1/irq-enabled/minimum.img"
 boot_rom = "../../bootloader/bootloader.bin"
-max_ticks = 500000
+max_ticks = 2000000
 
 [assert]
 trace_values = [0x20000101]

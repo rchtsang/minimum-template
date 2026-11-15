@@ -1,7 +1,7 @@
 # Selftest: console_getc returns interrupt-buffered input in order.
 image = "../../build/tests/hw1/getc-order/minimum.img"
 boot_rom = "../../bootloader/bootloader.bin"
-max_ticks = 500000
+max_ticks = 2000000
 
 [[inputs]]
 at_tick = 0

@@ -38,6 +38,10 @@ Headers are included by their layer:
   TUI.
 - Code is C11, freestanding, built with `-Wall -Wextra -Werror`. There is no C
   library; use `<util/string.h>`.
+- Keep static data small. The Boot ROM clears your zero-initialized data
+  (`.bss`) one byte at a time, about 5 instructions per byte, on every boot,
+  and each test has a budget of 2,000,000 instructions in total. A 64 KiB
+  static array costs about 300,000 of them.
 - `make test TEST=hw1/echo` runs one public test; `make test-all HW=hw1` runs
   them all.
 
