@@ -8,10 +8,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # bootloader.bin is reproducible only with the toolchain it was built
+    # with: Debian trixie's arm-none-eabi-gcc 14.2.1.
+    container: debian:trixie-slim
     steps:
-      - uses: actions/checkout@v4
       - name: Install the ARM toolchain
-        run: sudo apt-get update && sudo apt-get install --yes gcc-arm-none-eabi binutils-arm-none-eabi make
+        run: apt-get update && apt-get install --yes --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi make git ca-certificates
+      - uses: actions/checkout@v4
       - name: Build the kernel and check the Boot ROM
         run: |
           make
