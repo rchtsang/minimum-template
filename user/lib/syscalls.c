@@ -5,8 +5,8 @@
  * dispatcher directly. From HW5 they become `svc #0` stubs; program code does
  * not change.
  */
-#include <kernel/syscall.h>
 #include <kernel/panic.h>
+#include <kernel/syscall.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -39,7 +39,7 @@ pid_t waitpid(pid_t pid, int *status, int options) {
     if (options != 0) {
         return -EINVAL;
     }
-    return (pid_t)CALL(SYS_WAIT, pid, status, 0, 0);
+    return (pid_t)CALL(SYS_WAITPID, pid, status, 0, 0);
 }
 
 pid_t getpid(void) {

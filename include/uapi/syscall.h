@@ -15,11 +15,11 @@ enum syscall_num {
     SYS_READ = 2,       /* read(fd, buf, len); fd 0 = console, blocks for >= 1 byte */
     SYS_SPAWN = 3,      /* spawn(name, argv) -> pid of a child running program `name` */
     SYS_EXIT = 4,       /* exit(status), never returns */
-    SYS_WAIT = 5,       /* waitpid(pid, &status, 0): pid -1 = any child; reaps it */
+    SYS_WAITPID = 5,       /* waitpid(pid, &status, 0): pid -1 = any child; reaps it */
     SYS_GETPID = 6,
     SYS_YIELD = 7,
     /* HW3: time */
-    SYS_SLEEP = 8,      /* sleep_ticks(ticks) */
+    SYS_SLEEP_TICKS = 8,      /* sleep_ticks(ticks) */
     SYS_TICKS = 9,      /* ticks() -> scheduler ticks since boot */
     /* HW4: synchronization, files, pipes, threads */
     SYS_SEM_CREATE = 10,
@@ -34,7 +34,7 @@ enum syscall_num {
     SYS_THREAD_EXIT = 19,
     /* HW5: address spaces */
     SYS_FORK = 20,
-    SYS_EXEC = 21,      /* execv(name, argv): replace the image with packaged module `name` */
+    SYS_EXECV = 21,      /* execv(name, argv): replace the image with packaged module `name` */
     /* HW6: memory */
     SYS_SBRK = 22,
     /* HW7: filesystem (nested directories; relative paths resolve from the working directory) */

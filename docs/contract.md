@@ -29,7 +29,7 @@ Headers are included by their layer:
 
 | Include | Contents |
 |---|---|
-| `<platform/...>` | The machine: `mmio.h` (device registers), `trap.h`, `boot.h`, `mmu.h`, `memory.h` (`pa_to_kva`), `block.h`, `trace.h`. Identifiers here are prefixed `MEMU_`/`memu_` |
+| `<platform/...>` | The machine, one header per device: `uart.h`, `intc.h` (interrupt controller), `systick.h`, `block.h`, `rng.h`, `trace.h`, plus `memmap.h` (physical map), `memory.h` (`pa_to_kva`), `mmu.h`, `trap.h`, `boot.h` |
 | `<kernel/...>` | Kernel interfaces, e.g. `panic.h`. Each function is marked *[student]* (you implement it) or *[supplied]* |
 | `<util/...>` | General helpers: `string.h` |
 
@@ -59,9 +59,9 @@ define them as panicking stubs):
 | `kernel_main(boot_info)` | once at boot: SVC mode, MMU on, IRQs masked; must not return | `<kernel/main.h>` |
 | `irq_handler()` | on every interrupt: SVC mode, IRQs masked, interrupted context already saved | `<kernel/irq.h>` |
 
-`kernel_main` must call, in order: `console_init()`, `irq_enable_cpu()`,
-`proc_init()` (from HW2), `selftest()`, then start the shell. `selftest()` does nothing in a normal
-build; a test build replaces it with a test (see below).
+`kernel_main` must call, in order: `console_init()`, `irq_enable_all()`,
+`proc_init()` (from HW2), `selftest()`, then start the shell. `selftest()`
+does nothing in a normal build; a test build replaces it with a test (see below).
 
 Any other exception (undefined instruction, SVC, abort) is reported on the
 console as `panic: unexpected ...` and halts. So does `panic()`, which also
@@ -94,7 +94,7 @@ same two kinds.
 - Output to UART0 is polled.
 - Input is interrupt-driven: `irq_handler` claims each pending source, calls
   `console_irq()` for UART0, and writes EOI, until CLAIM reports
-  `MEMU_IRQ_NONE`. `console_irq()` moves received bytes into a ring buffer
+  `IRQ_NONE`. `console_irq()` moves received bytes into a ring buffer
   of at least 64 bytes, and `console_getc()` takes them out in order, waiting
   while the buffer is empty.
 
@@ -126,8 +126,9 @@ same two kinds.
 
 **Supplied:**
 
-- `<kernel/context.h>`: `context_switch`, `context_init`, and a pool of
-  8 KiB kernel stacks (`kstack_alloc`/`kstack_free`).
+- `<kernel/context.h>`: `context_switch` and `context_init`.
+- `<kernel/kstack.h>`: a pool of 8 KiB kernel stacks
+  (`kstack_alloc`/`kstack_free`).
 - `<kernel/program.h>`: the program registry.
 - The program library in `user/lib/`, which calls your `syscall_dispatch`.
 

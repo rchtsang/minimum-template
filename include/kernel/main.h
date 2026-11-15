@@ -9,8 +9,8 @@
  * on, IRQs masked, and the boot-info record at `boot_info`. Must not return;
  * if it does, the platform panics.
  *
- * Required order: console_init(), irq_enable_cpu(), selftest(), then the shell.
+ * Required order: console_init(), irq_enable_all(), selftest(), then the shell.
  */
-void kernel_main(const struct memu_boot_info *boot_info) __attribute__((noreturn));
+void kernel_main(const struct boot_info *boot_info) __attribute__((noreturn));
 
 #endif

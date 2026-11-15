@@ -4,8 +4,8 @@
  * (anywhere under kernel/) and delete it from here; delete this file once it
  * is empty.
  */
-#include <kernel/syscall.h>
 #include <kernel/panic.h>
+#include <kernel/syscall.h>
 
 long syscall_dispatch(long number, long a0, long a1, long a2, long a3) {
     (void)number;
