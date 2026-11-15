@@ -1,5 +1,5 @@
 OUTPUT_ARCH(arm)
-ENTRY(minemu_bootstrap_high)
+ENTRY(memu_bootstrap_high)
 
 PHDRS
 {
@@ -47,17 +47,17 @@ SECTIONS
   .stacks (NOLOAD) :
   {
     . += 4096;
-    __minemu_svc_stack_top = .;
+    __memu_svc_stack_top = .;
     . += 4096;
-    __minemu_irq_stack_top = .;
+    __memu_irq_stack_top = .;
     . += 4096;
-    __minemu_abt_stack_top = .;
+    __memu_abt_stack_top = .;
     . += 4096;
-    __minemu_und_stack_top = .;
+    __memu_und_stack_top = .;
   } :kernel
 
-  __minemu_svc_stack_top_paddr = __minemu_svc_stack_top - 0x80000000;
-  __minemu_irq_stack_top_paddr = __minemu_irq_stack_top - 0x80000000;
-  __minemu_abt_stack_top_paddr = __minemu_abt_stack_top - 0x80000000;
-  __minemu_und_stack_top_paddr = __minemu_und_stack_top - 0x80000000;
+  __memu_svc_stack_top_paddr = __memu_svc_stack_top - 0x80000000;
+  __memu_irq_stack_top_paddr = __memu_irq_stack_top - 0x80000000;
+  __memu_abt_stack_top_paddr = __memu_abt_stack_top - 0x80000000;
+  __memu_und_stack_top_paddr = __memu_und_stack_top - 0x80000000;
 }

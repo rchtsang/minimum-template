@@ -31,7 +31,7 @@ CFLAGS := $(ARCH_FLAGS) -std=c11 -ffreestanding -fno-builtin -fno-stack-protecto
 	-fdata-sections -ffunction-sections -O1 -g -Wall -Wextra -Werror -MMD -MP
 ASFLAGS := $(ARCH_FLAGS) -ffreestanding -MMD -MP
 LDFLAGS := $(ARCH_FLAGS) -nostdlib -Wl,-T,platform/kernel.ld -Wl,--gc-sections \
-	-Wl,-u,minemu_bootstrap -Wl,-u,minemu_vectors -Wl,-Map,$(BUILD)/kernel.map
+	-Wl,-u,memu_bootstrap -Wl,-u,memu_vectors -Wl,-Map,$(BUILD)/kernel.map
 LIBGCC := $(shell $(CC) $(ARCH_FLAGS) -print-libgcc-file-name)
 
 .PHONY: all image run test test-all clean

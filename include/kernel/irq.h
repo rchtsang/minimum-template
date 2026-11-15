@@ -22,7 +22,7 @@ void irq_restore(uint32_t state);
 /* [supplied] Unmask IRQs on the CPU (used once, after initialization). */
 void irq_enable_cpu(void);
 
-/* [supplied] Enable or disable one interrupt-controller source (MINEMU_IRQ_*). */
+/* [supplied] Enable or disable one interrupt-controller source (MEMU_IRQ_*). */
 void irq_enable_source(uint32_t source);
 void irq_disable_source(uint32_t source);
 

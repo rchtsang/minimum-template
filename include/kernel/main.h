@@ -11,6 +11,6 @@
  *
  * Required order: console_init(), irq_enable_cpu(), selftest(), then the shell.
  */
-void kernel_main(const struct minemu_boot_info *boot_info) __attribute__((noreturn));
+void kernel_main(const struct memu_boot_info *boot_info) __attribute__((noreturn));
 
 #endif
