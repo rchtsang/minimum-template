@@ -25,10 +25,16 @@ void context_switch(struct context *from, struct context *to);
 void context_init(struct context *ctx, void *stack_top, void (*entry)(void *),
                   void *arg, void (*on_return)(void));
 
-/* Fixed pool of KSTACK_COUNT kernel stacks of KSTACK_SIZE bytes. */
+/*
+ * Fixed pool of KSTACK_COUNT kernel stacks of KSTACK_SIZE bytes, carved from
+ * RAM just above the kernel image (it ends at kstack_region_end()). Stacks are
+ * not zeroed.
+ */
 #define KSTACK_SIZE 8192u
 #define KSTACK_COUNT 64u
 void *kstack_alloc(void);       /* returns the stack top, or NULL when exhausted */
 void kstack_free(void *stack_top);
+/* First kernel address after the stack pool; later allocators start here. */
+void *kstack_region_end(void);
 
 #endif

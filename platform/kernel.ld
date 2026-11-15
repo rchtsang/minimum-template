@@ -64,6 +64,11 @@ SECTIONS
     __minemu_und_stack_top = .;
   } :kernel
 
+  /* First free kernel address after the image. RAM from here on is not
+     part of the image and is not cleared by the Boot ROM. */
+  . = ALIGN(4096);
+  __kernel_end = .;
+
   __minemu_svc_stack_top_paddr = __minemu_svc_stack_top - 0x80000000;
   __minemu_irq_stack_top_paddr = __minemu_irq_stack_top - 0x80000000;
   __minemu_abt_stack_top_paddr = __minemu_abt_stack_top - 0x80000000;
