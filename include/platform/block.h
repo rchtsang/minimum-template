@@ -5,7 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define BLOCK_BASE UINT32_C(0x10002000)
+#include <platform/memmap.h>
+
+#define BLOCK_BASE (MMIO_VBASE + UINT32_C(0x2000))
 
 struct __attribute__((packed, aligned(4))) block_regs {
     uint32_t command;

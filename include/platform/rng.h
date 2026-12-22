@@ -4,7 +4,9 @@
 
 #include <stdint.h>
 
-#define RNG_BASE UINT32_C(0x10003000)
+#include <platform/memmap.h>
+
+#define RNG_BASE (MMIO_VBASE + UINT32_C(0x3000))
 
 struct __attribute__((packed, aligned(4))) rng_regs {
     uint32_t seed;
