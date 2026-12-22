@@ -13,4 +13,6 @@ void context_init(struct context *ctx, void *stack_top, void (*entry)(void *),
     ctx->r4_r11[2] = (uint32_t)(uintptr_t)on_return;
     ctx->sp = (uint32_t)(uintptr_t)stack_top & ~UINT32_C(7);
     ctx->lr = (uint32_t)(uintptr_t)context_start;
+    ctx->user_sp = 0;
+    ctx->user_lr = 0;
 }

@@ -19,7 +19,7 @@ struct program {
 
 /* Registers `entry` as the program `prog_name` (an identifier, used as a string). */
 #define PROGRAM(prog_name, entry) \
-    static const struct program program_entry_##entry \
+    static const struct program program_entry_##prog_name \
         __attribute__((used, section("programs"))) = { #prog_name, entry }
 
 /* [supplied] Looks a registered program up by name; NULL if absent. */

@@ -2,14 +2,19 @@
 #ifndef KERNEL_CONTEXT_H
 #define KERNEL_CONTEXT_H
 
+#include <stddef.h>
 #include <stdint.h>
 
-/* Callee-saved state of a suspended kernel thread. */
+/* Callee-saved kernel state plus banked user SP/LR of a suspended thread. */
 struct context {
     uint32_t r4_r11[8];
     uint32_t sp;
     uint32_t lr;
+    uint32_t user_sp;
+    uint32_t user_lr;
 };
+
+_Static_assert(offsetof(struct context, user_sp) == 40, "context user_sp offset");
 
 /*
  * Saves the current thread's callee-saved registers into `from` and resumes

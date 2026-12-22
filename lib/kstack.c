@@ -33,11 +33,14 @@ void *kstack_alloc(void) {
 }
 
 void kstack_free(void *stack_top) {
+    uint32_t state = irq_save();
     for (unsigned i = 0; i < KSTACK_COUNT; ++i) {
         if (stack_top == STACKS[i] + KSTACK_SIZE) {
             in_use[i] = 0;
+            irq_restore(state);
             return;
         }
     }
+    irq_restore(state);
     panic("kstack_free: not a kernel stack");
 }

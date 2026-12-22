@@ -8,7 +8,11 @@
 .global context_switch
 .type context_switch, %function
 context_switch:
-    stmia r0, {r4-r11, sp, lr}
+    stmia r0!, {r4-r11, sp, lr}
+    stmia r0, {sp, lr}^
+    add r2, r1, #40
+    ldmia r2, {sp, lr}^
+    nop                         @ ARMv7-A: do not access a banked reg immediately after LDM^
     ldmia r1, {r4-r11, sp, lr}
     bx lr
 
