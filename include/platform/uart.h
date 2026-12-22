@@ -5,8 +5,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define UART0_BASE UINT32_C(0x10004000)
-#define UART1_BASE UINT32_C(0x10005000)
+#include <platform/memmap.h>
+
+#define UART0_BASE (MMIO_VBASE + UINT32_C(0x4000))
+#define UART1_BASE (MMIO_VBASE + UINT32_C(0x5000))
 
 struct __attribute__((packed, aligned(4))) uart_regs {
     uint32_t rx_data;

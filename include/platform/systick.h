@@ -5,7 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define SYSTICK_BASE UINT32_C(0x10001000)
+#include <platform/memmap.h>
+
+#define SYSTICK_BASE (MMIO_VBASE + UINT32_C(0x1000))
 
 struct __attribute__((packed, aligned(4))) systick_regs {
     uint32_t period;

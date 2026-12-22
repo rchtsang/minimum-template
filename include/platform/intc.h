@@ -5,7 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define INTC_BASE UINT32_C(0x10000000)
+#include <platform/memmap.h>
+
+#define INTC_BASE (MMIO_VBASE + UINT32_C(0x0000))
 
 struct __attribute__((packed, aligned(4))) intc_regs {
     uint32_t pending;

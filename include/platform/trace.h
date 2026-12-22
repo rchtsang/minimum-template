@@ -4,7 +4,9 @@
 
 #include <stdint.h>
 
-#define TRACE_BASE UINT32_C(0x1000f000)
+#include <platform/memmap.h>
+
+#define TRACE_BASE (MMIO_VBASE + UINT32_C(0xf000))
 
 struct __attribute__((packed, aligned(4))) trace_regs {
     uint32_t event;

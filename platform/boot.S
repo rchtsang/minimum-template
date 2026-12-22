@@ -1,8 +1,9 @@
 /*
  * Platform bootstrap [supplied]. Implements the Boot ABI handoff: banked
- * stacks, bootstrap page tables (identity bootstrap page, 64 MiB RAM direct
- * map at 0xc0000000, identity MMIO window), MMU on, VBAR, then kernel_main()
- * in the higher half with IRQs masked.
+ * stacks, bootstrap page tables (temporary identity bootstrap page, 64 MiB RAM
+ * direct map at 0xc0000000, 16 MiB System ROM read-only map at 0xc8000000,
+ * supervisor MMIO window at 0xf0000000), MMU on, VBAR, unmap the temporary
+ * identity entry, then kernel_main() in the higher half with IRQs masked.
  */
 .syntax unified
 .cpu cortex-a9
@@ -110,7 +111,19 @@ bootstrap_map:
     subs r4, r4, #1
     bne 3b
 
-    /* Identity-map the implemented supervisor MMIO window as non-executable. */
+    /* 16 MiB System ROM read-only map at VA 0xc8000000: 4 tables from 0x40023000. */
+    ldr r3, =0x40010c80
+    ldr r0, =0x40023000
+    ldr r1, =0x08000011
+    mov r4, #4
+4:
+    orr r10, r0, #1
+    str r10, [r3], #4
+    FILL_TABLE
+    subs r4, r4, #1
+    bne 4b
+
+    /* Map the implemented supervisor MMIO window at VA 0xf0000000, non-executable. */
     ZERO_TABLE 0x40022000
     ldr r0, =0x40022000
     ldr r1, =0x10000013
@@ -120,7 +133,7 @@ bootstrap_map:
     add r1, r1, #4096
     subs r2, r2, #1
     bne 6b
-    ldr r0, =0x40010100
+    ldr r0, =0x40010f00
     ldr r1, =0x40022001
     str r1, [r0]
     bx lr
@@ -129,6 +142,12 @@ bootstrap_map:
 .global bootstrap_high
 .type bootstrap_high, %function
 bootstrap_high:
+    /* Drop the temporary low identity map so the entire lower half is empty. */
+    ldr r0, =0xc0010400
+    mov r1, #0
+    str r1, [r0]
+    mcr p15, 0, r1, c8, c7, 0
+
     msr cpsr_c, #0xd3
     ldr sp, =__svc_stack_top
     msr cpsr_c, #0xd2
