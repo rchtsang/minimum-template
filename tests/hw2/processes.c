@@ -83,17 +83,19 @@ void selftest(void) {
     pid_t child = spawn("seven", NULL);
     CHECK(child > 1, 0x02);
     CHECK(waitpid(child, &status, 0) == child, 0x03);
-    CHECK(status == 7, 0x04);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 7, 0x04);
     CHECK(waitpid(-1, &status, 0) == -ECHILD, 0x05);
     CHECK(waitpid(999, &status, 0) == -ECHILD, 0x06);
 
     /* A child's pid as seen by itself matches spawn's return value. */
     child = spawn("mypid", NULL);
-    CHECK(waitpid(-1, &status, 0) == child && status == child, 0x07);
+    CHECK(waitpid(-1, &status, 0) == child &&
+          WIFEXITED(status) && WEXITSTATUS(status) == child, 0x07);
 
     /* exit() from a nested call ends the process with that status. */
     child = spawn("nested", NULL);
-    CHECK(waitpid(child, &status, 0) == child && status == 5, 0x08);
+    CHECK(waitpid(child, &status, 0) == child &&
+          WIFEXITED(status) && WEXITSTATUS(status) == 5, 0x08);
 
     /* argv is copied at spawn: later changes by the parent are not seen. */
     char arg[8] = "orig";
@@ -101,7 +103,8 @@ void selftest(void) {
     child = spawn("checkarg", argv);
     CHECK(child > 0, 0x09);
     arg[0] = 'X';
-    CHECK(waitpid(child, &status, 0) == child && status == 0, 0x0a);
+    CHECK(waitpid(child, &status, 0) == child &&
+          WIFEXITED(status) && WEXITSTATUS(status) == 0, 0x0a);
 
     /* Errors. */
     CHECK(spawn("no-such-program", NULL) == -ENOENT, 0x0b);
@@ -121,9 +124,10 @@ void selftest(void) {
 
     /* Orphans are re-parented to process 1, which can then reap them. */
     child = spawn("abandon", NULL);
-    CHECK(waitpid(child, &status, 0) == child && status == 0, 0x90);
+    CHECK(waitpid(child, &status, 0) == child &&
+          WIFEXITED(status) && WEXITSTATUS(status) == 0, 0x90);
     pid_t orphan = waitpid(-1, &status, 0);
-    CHECK(orphan > child && status == 7, 0x91);
+    CHECK(orphan > child && WIFEXITED(status) && WEXITSTATUS(status) == 7, 0x91);
 
     USER_TEST_PASS(0x200);
 }
