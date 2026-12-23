@@ -1,4 +1,9 @@
-/* Memory and string helpers. Since HW1. All [supplied]. */
+/*
+ * Memory and string helpers (freestanding C11 replacement for <string.h>).
+ * Since HW1. All [supplied] in lib/util/string.c.
+ *
+ * Safe to call from both kernel code and user programs (user/prog/).
+ */
 #ifndef UTIL_STRING_H
 #define UTIL_STRING_H
 

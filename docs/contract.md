@@ -93,15 +93,17 @@ same two kinds.
 ## HW1: console and interrupts
 
 **Interfaces you implement:** `<kernel/console.h>` (`console_init`,
-`console_putc`, `console_write`, `console_getc`, `console_irq`) and
-`irq_handler`.
+`console_putc`, `console_write`, `console_getc`, `console_read`, `console_irq`)
+and `irq_handler`.
 
 - Output to UART0 is polled.
 - Input is interrupt-driven: `irq_handler` claims each pending source, calls
   `console_irq()` for UART0, and writes EOI, until CLAIM reports
   `IRQ_NONE`. `console_irq()` moves received bytes into a ring buffer
-  of at least 64 bytes, and `console_getc()` takes them out in order, waiting
-  while the buffer is empty.
+  of at least 64 bytes, `console_getc()` takes one byte out in order (waiting
+  while the buffer is empty), and `console_read(buf, len)` waits for at least
+  one byte (if `len > 0`) and drains up to `len` buffered bytes without
+  blocking further.
 
 **Shell behavior the tests check:**
 

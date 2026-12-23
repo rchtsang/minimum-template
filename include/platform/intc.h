@@ -1,4 +1,13 @@
-/* Interrupt controller. [supplied] */
+/*
+ * Interrupt controller MMIO registers. [supplied]
+ *
+ * Usage inside irq_handler():
+ *   Read INTC->claim to get the highest-priority pending enabled IRQ_* source
+ *   (or IRQ_NONE when none remain), service/acknowledge the peripheral so its
+ *   level-triggered line deasserts, then write the same source ID to INTC->eoi.
+ *   Use irq_enable(source) / irq_disable(source) from <kernel/irq.h> to toggle
+ *   sources safely.
+ */
 #ifndef PLATFORM_INTC_H
 #define PLATFORM_INTC_H
 
@@ -10,10 +19,10 @@
 #define INTC_BASE (MMIO_VBASE + UINT32_C(0x0000))
 
 struct __attribute__((packed, aligned(4))) intc_regs {
-    uint32_t pending;
-    uint32_t enable;
+    uint32_t pending;   /* bitmask of currently asserted IRQ sources */
+    uint32_t enable;    /* bitmask of enabled IRQ sources */
     uint32_t claim;     /* read: highest-priority pending enabled source, or IRQ_NONE */
-    uint32_t eoi;       /* write: the source being completed */
+    uint32_t eoi;       /* write: the source ID being completed */
     uint32_t priority_systick;
     uint32_t priority_uart0;
     uint32_t priority_uart1;
