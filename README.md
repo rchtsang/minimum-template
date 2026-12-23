@@ -25,6 +25,8 @@ make image                 # build build/minimum.img
 make run                   # boot it in the minemu TUI
 make test TEST=hw1/echo    # run one public test
 make test-all HW=hw1       # run every HW1 test
+make doctest               # compile-check header/doc code examples
+make doctest-run           # also run runnable header examples in minemu
 make clean
 ```
 
