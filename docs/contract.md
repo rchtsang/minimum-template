@@ -370,3 +370,64 @@ loops reaping children. Add `run NAME ARGS...`, which spawns `NAME` with
 | `fork()` | Clones the calling user process (`as_clone`, `fd_table_clone`, duplicated user `trap_frame`), returning the child's pid to the parent and `0` to the child. Returns `-EINVAL` if called from a kernel task or a multi-threaded process (`mm->refs > 1`), `-EAGAIN` if the task table is full, `-ENOMEM` on OOM. |
 | `execv(name, argv)` | Replaces the calling user process's address space with packaged module `name` and new `argv` (preserving `pid` and open fds). Does not return on success. Returns `-ENOENT` if `name` is not found, `-EFAULT` on invalid pointers, `-EINVAL` if called from a multi-threaded process, `-ENOMEM` on OOM — leaving the caller intact on error. |
 
+## HW6: demand paging, `sbrk`, and page replacement
+
+**Interfaces you implement:**
+
+- `<kernel/vm.h>` (guided fill-in-the-blank skeleton in `kernel/vm/pager.c`):
+  `vm_fault`, `vm_set_policy`, `vm_set_frame_limit`, `vm_get_stats`,
+  `vm_track_page`, `vm_untrack_page`, `vm_enforce_limit`.
+- `kernel/trap.c`: route user translation faults (`FAULT_TRANSLATION`) in
+  `abort_handler()` to `vm_fault()`. Keep permission faults (writing `.rodata`,
+  executing the stack, touching kernel VAs) and unresolvable faults as
+  immediate `SIGSEGV`.
+- `kernel/uaccess.c`: when `copy_from_user`, `copy_to_user`, or
+  `copy_string_from_user` encounters a non-present user page, invoke
+  `vm_fault()` to demand-allocate or swap it in before failing with `-EFAULT`.
+  Set `PTE_ACCESSED` (and `PTE_DIRTY` on writes) on pages touched by uaccess.
+- `kernel/vm/aspace.c` & `kernel/task.c`:
+  - `as_load_program()` (and `task_pthread_create()`) pre-maps only the top
+    page of a stack slot (`[slot_top - PAGE_SIZE, slot_top)`) so deeper stack
+    pages grow lazily on demand while the unmapped guard page still faults.
+  - Track evictable anonymous RW user pages (`.data`/`.bss`, heap, stack) via
+    `vm_track_page()` (keeping read-only `.text`/`.rodata` pinned).
+  - Update `as_unmap()`, `as_destroy()`, and `as_clone()` (`fork()`) to untrack
+    freed resident frames and free or deep-copy swapped-out PTEs.
+- `<kernel/syscall.h>`: handle `SYS_SBRK`.
+
+**Supplied:**
+
+- `<kernel/swap.h>` (`lib/swap.c`): `swap_alloc`, `swap_free`,
+  `swap_free_count`, `swap_write`, `swap_read` over `BLOCK_UNIT_SWAP` (unit 1,
+  256 × 4 KiB slots = 1 MiB).
+- `<kernel/vm.h>` (`lib/pte.c`) additions: `pte_accessed`, `pte_dirty`,
+  `pte_clear_accessed`, `pte_make_swap`, `pte_is_swapped`, `pte_swap_slot`.
+- `sbrk()` wrapper in `user/include/unistd.h` and `user/lib/syscalls.c`.
+- `Makefile` builds a 1 MiB zeroed `$(BUILD)/swap.img` alongside `minimum.img`
+  and attaches it via `--block1-media` in `make run`.
+
+**Understanding `sbrk(intptr_t increment)`:**
+
+A Unix process's **program break** (`as->brk`) marks the upper boundary of its
+contiguous heap region, initialized by `as_load_program()` to the page-aligned
+address right above the program's loaded ELF segments (`as->brk_base`):
+
+| Call | Requirement |
+|---|---|
+| `sbrk(0)` | Returns the current break without modifying it. |
+| `sbrk(+n)` | Advances `as->brk` by `n` bytes **lazily** (allocates **0** physical frames immediately) and returns the previous break. Rejects requests that would overflow or exceed `USER_HEAP_LIMIT` (`-ENOMEM`, wrapper returns `(void *)-1`). Each page in `[brk_base, brk)` is zero-filled on first read or write via `vm_fault()`. |
+| `sbrk(-n)` | Lowers `as->brk` by `n` bytes (rejecting drops below `brk_base` with `-EINVAL`, wrapper returns `(void *)-1`), immediately unmapping and freeing any resident frames or swap slots for pages `[align_up(new_brk), align_up(old_brk))`, and flushing the TLB. Returns the previous break. |
+
+**Page replacement policy:**
+
+- **Clock (second-chance, `VM_CLOCK`)** is required and the default: when
+  `frame_limit > 0` and the global count of resident evictable user pages hits
+  `frame_limit`, advance the clock hand through tracked resident pages. If
+  `pte_accessed(*pte)` is set, clear it with `pte_clear_accessed()`, flush the
+  TLB (`mmu_tlb_flush_all()`), and give the page a second chance. If clear,
+  evict the page to swap (`swap_alloc` + `swap_write`), replace its PTE with
+  `pte_make_swap(slot, access, true)`, flush the TLB, and free its frame.
+- **Aging (`VM_AGING`)** is an optional extension; kernels that do not
+  implement it must return `-EINVAL` from `vm_set_policy(VM_AGING)`.
+
+

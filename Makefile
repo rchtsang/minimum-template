@@ -39,6 +39,7 @@ USER_ELFS := $(foreach src,$(USER_PROG_SOURCES),$(BUILD)/user/$(basename $(notdi
 DEPENDENCIES := $(KERNEL_OBJECTS:.o=.d) $(USER_RUNTIME_OBJECTS:.o=.d) $(USER_PROG_OBJECTS:.o=.d)
 ELF := $(BUILD)/kernel.elf
 IMAGE := $(BUILD)/minimum.img
+SWAP := $(BUILD)/swap.img
 BOOT_ROM := bootloader/bootloader.bin
 
 ARCH_FLAGS := -mcpu=cortex-a9 -marm -mfloat-abi=soft
@@ -57,7 +58,7 @@ LIBGCC := $(shell $(CC) $(ARCH_FLAGS) -print-libgcc-file-name)
 
 all: $(ELF) $(USER_ELFS)
 
-image: $(IMAGE)
+image: $(IMAGE) $(SWAP)
 
 $(ELF): $(KERNEL_OBJECTS) platform/kernel.ld
 	@mkdir -p $(dir $@)
@@ -97,8 +98,12 @@ $(IMAGE): $(ELF) $(USER_ELFS)
 	} > $(BUILD)/image.toml
 	$(MINEMU) image $(BUILD)/image.toml --output $@
 
-run: $(IMAGE)
-	$(MINEMU) run $(IMAGE) --boot-rom $(BOOT_ROM)
+$(SWAP):
+	@mkdir -p $(dir $@)
+	dd if=/dev/zero of=$@ bs=4096 count=256 status=none
+
+run: $(IMAGE) $(SWAP)
+	$(MINEMU) run $(IMAGE) --boot-rom $(BOOT_ROM) --block1-media $(SWAP)
 
 # A test NAME under tests/HW/ is NAME.toml, plus NAME.c when it is a selftest
 # and optional NAME.progs listing extra user module sources (from HW5).

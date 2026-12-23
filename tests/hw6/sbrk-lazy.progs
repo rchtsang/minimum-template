@@ -1,0 +1,2 @@
+tests/hw6/progs/sbrk_lazy.c
+tests/hw6/progs/sbrk_oob.c

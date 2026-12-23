@@ -1,0 +1,2 @@
+tests/hw6/progs/stack_grow.c
+tests/hw6/progs/stack_overflow.c

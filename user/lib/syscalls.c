@@ -44,6 +44,14 @@ int execv(const char *name, char *const argv[]) {
     return (int)CALL(SYS_EXECV, name, argv, 0, 0);
 }
 
+void *sbrk(intptr_t increment) {
+    long ret = CALL(SYS_SBRK, increment, 0, 0, 0);
+    if (ret < 0) {
+        return (void *)-1;
+    }
+    return (void *)(uintptr_t)ret;
+}
+
 void exit(int status) {
     CALL(SYS_EXIT, status, 0, 0, 0);
 #ifdef MINIMUM_USER_MODULE

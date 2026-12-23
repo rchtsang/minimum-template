@@ -1,0 +1,9 @@
+# Selftest: lazy sbrk() allocation, shrinking, and SIGSEGV past the break.
+image = "../../build/tests/hw6/sbrk-lazy/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+block1_media = "../../build/tests/hw6/sbrk-lazy/swap.img"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000602]

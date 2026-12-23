@@ -1,0 +1,9 @@
+# Selftest: Clock (second-chance) keeps hot pages resident while rotating cold pages.
+image = "../../build/tests/hw6/clock-policy/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+block1_media = "../../build/tests/hw6/clock-policy/swap.img"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000605]

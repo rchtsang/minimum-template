@@ -66,4 +66,38 @@ pid_t fork(void);
    error (-ENOENT, -E2BIG, -EFAULT, -EINVAL, -ENOMEM). */
 int execv(const char *name, char *const argv[]);
 
+/* HW6: demand-paged process heap. */
+
+/*
+ * Adjusts the calling process's "program break" (the end of its heap segment,
+ * initially page-aligned right above the loaded ELF segments) by `increment`
+ * bytes, and returns the PREVIOUS break address on success or `(void *)-1` on
+ * failure.
+ *
+ *   - `sbrk(0)` returns the current break without changing it.
+ *   - `sbrk(+n)` grows the heap lazily: no physical frames are allocated until
+ *     the program actually reads or writes each newly exposed page (which
+ *     triggers a demand zero-fill page fault). Fails if the new break would
+ *     exceed USER_HEAP_LIMIT.
+ *   - `sbrk(-n)` shrinks the heap and immediately unmaps and frees any pages
+ *     (and swap slots) that fall entirely above the new break. Fails if the
+ *     new break would drop below the initial program break (`brk_base`).
+ *
+ * ```c compile
+ * #include <stdint.h>
+ * static int heap_grow_and_shrink(void) {
+ *     void *base = sbrk(4096);
+ *     if (base == (void *)-1) {
+ *         return -1;
+ *     }
+ *     ((char *)base)[0] = 42;      // faults in a zeroed page on first touch
+ *     if (sbrk(-4096) == (void *)-1) {
+ *         return -1;
+ *     }
+ *     return 0;
+ * }
+ * ```
+ */
+void *sbrk(intptr_t increment);
+
 #endif
