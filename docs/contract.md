@@ -168,7 +168,7 @@ errno on failure):
 | `read(fd, buf, len)` | fd 0 waits for console input and returns 1 to `len` bytes; other fds return `-EBADF` |
 | `spawn(name, argv)` | Creates a child running the program, with a copy of `argv` (`argv` may be `NULL`: the child gets `{name, NULL}`). Errors: `-ENOENT`, `-EAGAIN` (`TASK_MAX` = 32 tasks including zombies and task 1), `-E2BIG` |
 | `exit(status)` | Ends the caller. Returning from `main` does the same. |
-| `waitpid(pid, &status, 0)` | Waits for and reaps a child (`pid -1`: any child); returns its pid and stores its exit status. Error: `-ECHILD` if no matching child |
+| `waitpid(pid, &status, 0)` | Waits for and reaps a child (`pid -1`: any child); returns its pid and stores its POSIX wait status (`W_EXITCODE(code)` for normal exit, decoded via `WIFEXITED`/`WEXITSTATUS`; `W_TERMSIGCODE(sig)` for fault termination from HW5+, decoded via `WIFSIGNALED`/`WTERMSIG`). Error: `-ECHILD` if no matching child |
 | `getpid()` | The boot task (`init`) is process 1; children get 2, 3, ... |
 | `yield()` | Lets other ready tasks run |
 | `trace(value)` | Emits `value` to the host-visible TRACE device (`trace_event(value)`) |
@@ -187,5 +187,6 @@ loops reaping children. Add `run NAME ARGS...`, which spawns `NAME` with
 | Case | Prints |
 |---|---|
 | No such program | `run: NAME: no such program\n` |
-| Exit status not 0 | `NAME: exit status N\n` |
+| Normal exit `WEXITSTATUS(status) != 0` | `NAME: exit status N\n` |
+| Fault/signal `WIFSIGNALED(status)` | `NAME: exit status N\n` (where `N = 128 + WTERMSIG(status)`) |
 | Exit status 0 | nothing extra |

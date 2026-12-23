@@ -17,6 +17,7 @@
 #define KERNEL_TASK_H
 
 #include <uapi/types.h>
+#include <uapi/wait.h>
 
 #define TASK_MAX 32
 
@@ -34,12 +35,14 @@ void task_init(void);
  */
 pid_t task_spawn(const char *name, char *const argv[]);
 
-/* Ends the current process with `status`; it stays a zombie until reaped. */
+/* Ends the current process with normal exit code `status` (encoded as
+   W_EXITCODE(status) for waitpid()); stays a zombie until reaped. */
 void task_exit(int status) __attribute__((noreturn));
 
 /*
  * Waits for a child process to exit and reaps it. pid -1 means any child.
- * Returns the child's pid and stores its exit status in *status (if non-NULL),
+ * Returns the child's pid and stores its POSIX wait status (decode with
+ * WIFEXITED/WEXITSTATUS or WIFSIGNALED/WTERMSIG) in *status if non-NULL,
  * or returns -ECHILD if the caller has no matching child. While waiting, the
  * caller yields (HW2) or blocks (HW3+).
  */
