@@ -1,19 +1,43 @@
 /* Memory and string helpers [supplied]. */
+#include <stdint.h>
+
 #include <util/string.h>
 
 void *memcpy(void *destination, const void *source, size_t length) {
     unsigned char *out = destination;
     const unsigned char *in = source;
-    for (size_t index = 0; index < length; ++index) {
-        out[index] = in[index];
+    if ((((uintptr_t)out | (uintptr_t)in) & 3u) == 0u) {
+        uint32_t *out32 = (uint32_t *)out;
+        const uint32_t *in32 = (const uint32_t *)in;
+        while (length >= 4u) {
+            *out32++ = *in32++;
+            length -= 4u;
+        }
+        out = (unsigned char *)out32;
+        in = (const unsigned char *)in32;
+    }
+    while (length-- > 0u) {
+        *out++ = *in++;
     }
     return destination;
 }
 
 void *memset(void *destination, int value, size_t length) {
     unsigned char *out = destination;
-    for (size_t index = 0; index < length; ++index) {
-        out[index] = (unsigned char)value;
+    unsigned char byte = (unsigned char)value;
+    if (((uintptr_t)out & 3u) == 0u && length >= 4u) {
+        uint32_t word = (uint32_t)byte;
+        word |= word << 8;
+        word |= word << 16;
+        uint32_t *out32 = (uint32_t *)out;
+        while (length >= 4u) {
+            *out32++ = word;
+            length -= 4u;
+        }
+        out = (unsigned char *)out32;
+    }
+    while (length-- > 0u) {
+        *out++ = byte;
     }
     return destination;
 }
