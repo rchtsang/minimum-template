@@ -8,6 +8,8 @@
 #   make run              boot it in the minemu TUI
 #   make test TEST=hw1/echo   run one public test
 #   make test-all HW=hw1      run every test for a homework
+#   make doctest              compile-check C docstring examples in headers/docs
+#   make doctest-run          compile-check and execute runnable doctests in minemu
 #   make clean
 
 ARM_PREFIX ?= arm-none-eabi-
@@ -36,7 +38,7 @@ LDFLAGS := $(ARCH_FLAGS) -nostdlib -Wl,-T,platform/kernel.ld -Wl,--gc-sections \
 	-Wl,-u,_start -Wl,-u,vectors -Wl,-Map,$(BUILD)/kernel.map
 LIBGCC := $(shell $(CC) $(ARCH_FLAGS) -print-libgcc-file-name)
 
-.PHONY: all image run test test-all clean
+.PHONY: all image run test test-all doctest doctest-run clean
 
 all: $(ELF)
 
@@ -82,6 +84,12 @@ test-all:
 	  printf '==> %s\n' "$$name"; \
 	  $(MAKE) --no-print-directory -s test TEST=$$name || status=1; \
 	done; exit $$status
+
+doctest:
+	python3 scripts/doctest.py --cc $(CC)
+
+doctest-run:
+	python3 scripts/doctest.py --cc $(CC) --minemu $(MINEMU) --run
 
 clean:
 	rm -rf build

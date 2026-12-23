@@ -3,15 +3,23 @@
  * Stacks come from <kernel/kstack.h>.
  *
  * Typical task startup and switch pattern:
- *   1. Allocate a stack: void *top = kstack_alloc();
- *   2. Initialize the new task's context:
- *        context_init(&t->context, top, task_entry, t, on_return_panic);
- *   3. To switch from `prev` to `next` (with IRQs masked):
- *        current = next;
- *        context_switch(&prev->context, &next->context);
- *      On the first switch to `next`, the CPU jumps to `task_entry(t)` with
- *      IRQs enabled. Later switches return directly inside context_switch()'s
- *      caller with IRQs still masked.
+ *
+ * ```c
+ * #include <kernel/irq.h>
+ * #include <kernel/kstack.h>
+ * #include <kernel/panic.h>
+ *
+ * static void task_entry(void *arg) { (void)arg; for (;;) {} }
+ * static void on_return_panic(void) { panic("task returned"); }
+ *
+ * static void prepare_and_switch(struct context *prev, struct context *next) {
+ *     void *top = kstack_alloc();
+ *     context_init(next, top, task_entry, NULL, on_return_panic);
+ *     uint32_t state = irq_save();
+ *     context_switch(prev, next);
+ *     irq_restore(state);
+ * }
+ * ```
  */
 #ifndef KERNEL_CONTEXT_H
 #define KERNEL_CONTEXT_H

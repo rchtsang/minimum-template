@@ -10,15 +10,8 @@
  * can fail with out-of-memory.
  *
  * An intrusive list flips the relationship around: you embed a `struct
- * list_node` field *directly inside* your own struct:
- *
- *     struct task {
- *         int tid;
- *         ...
- *         struct list_node queue_node;   // links this task into ONE list
- *     };
- *
- * The list itself (`struct list`) holds a single sentinel node `head`:
+ * list_node` field *directly inside* your own struct. The list itself
+ * (`struct list`) holds a single sentinel node `head`:
  *   - Empty list:     head.next == &head  and  head.prev == &head
  *   - Non-empty list: head <-> node_1 <-> node_2 <-> ... <-> head
  * Because the list is circular around `head`, pushing and popping at either
@@ -27,36 +20,72 @@
  * RECOVERING YOUR STRUCT WITH container_of()
  * ------------------------------------------
  * List operations take and return `struct list_node *`, pointing to the
- * embedded `queue_node` field inside your struct. `container_of()` subtracts
- * `offsetof(struct task, queue_node)` to recover the enclosing `struct task *`:
+ * embedded node field inside your struct. `container_of()` subtracts
+ * `offsetof(type, member)` to recover the enclosing struct pointer:
  *
+ * ```c run
+ * struct item {
+ *     int id;
+ *     struct list_node queue_node;
+ * };
+ *
+ * static void example(void) {
  *     static struct list ready_queue = LIST_INIT(ready_queue);
+ *     struct item a = { .id = 1 };
+ *     struct item b = { .id = 2 };
  *
- *     // Enqueue a task at the tail:
- *     list_push_back(&ready_queue, &t->queue_node);
+ *     list_push_back(&ready_queue, &a.queue_node);
+ *     list_push_back(&ready_queue, &b.queue_node);
  *
- *     // Dequeue the front task:
  *     struct list_node *node = list_pop_front(&ready_queue);
- *     if (node != NULL) {
- *         struct task *t = container_of(node, struct task, queue_node);
- *         ...
- *     }
+ *     struct item *first = container_of(node, struct item, queue_node);
+ *     TEST_REQUIRE(first == &a && first->id == 1, 1);
+ *
+ *     node = list_pop_front(&ready_queue);
+ *     struct item *second = container_of(node, struct item, queue_node);
+ *     TEST_REQUIRE(second == &b && second->id == 2, 2);
+ *     TEST_REQUIRE(list_empty(&ready_queue), 3);
+ * }
+ * ```
  *
  * SAFE ITERATION WHEN REMOVING NODES (e.g. waking sleepers in sched_tick)
  * -----------------------------------------------------------------------
  * list_remove(node) clears node->next to NULL, so save `next` *before*
  * removing:
  *
- *     struct list_node *node = sleep_list.head.next;
- *     while (node != &sleep_list.head) {
- *         struct list_node *next = node->next;
- *         struct task *t = container_of(node, struct task, queue_node);
- *         if (should_wake(t)) {
- *             list_remove(node);
- *             list_push_back(&ready_queue, &t->queue_node);
+ * ```c run
+ * struct sleeper {
+ *     int wake_tick;
+ *     struct list_node node;
+ * };
+ *
+ * static void example(void) {
+ *     struct list sleep_list;
+ *     struct list ready_queue;
+ *     list_init(&sleep_list);
+ *     list_init(&ready_queue);
+ *
+ *     struct sleeper s1 = { .wake_tick = 5 };
+ *     struct sleeper s2 = { .wake_tick = 10 };
+ *     list_push_back(&sleep_list, &s1.node);
+ *     list_push_back(&sleep_list, &s2.node);
+ *
+ *     struct list_node *cur = sleep_list.head.next;
+ *     while (cur != &sleep_list.head) {
+ *         struct list_node *next = cur->next;
+ *         struct sleeper *s = container_of(cur, struct sleeper, node);
+ *         if (s->wake_tick <= 5) {
+ *             list_remove(cur);
+ *             list_push_back(&ready_queue, &s->node);
  *         }
- *         node = next;
+ *         cur = next;
  *     }
+ *
+ *     struct list_node *woken = list_pop_front(&ready_queue);
+ *     TEST_REQUIRE(container_of(woken, struct sleeper, node) == &s1, 1);
+ *     TEST_REQUIRE(list_empty(&ready_queue) && !list_empty(&sleep_list), 2);
+ * }
+ * ```
  *
  * IMPORTANT INVARIANT
  * -------------------
