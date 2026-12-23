@@ -9,29 +9,29 @@ earlier section changes.
 | Path | Owner | Notes |
 |---|---|---|
 | `kernel/` | **you** | Your kernel. Add any files and subdirectories. |
-| `user/prog/` | **you** | Your programs (from HW2). |
+| `user/prog/` | **you** | Your programs (from HW2), including `msh`. |
 | `user/include/`, `user/lib/` | supplied | The program API and its library (from HW2) |
 | `bootloader/` | supplied | Boot ROM (`bootloader.bin`) |
 | `platform/` | supplied | Startup, exception vectors, linker script, block driver, `panic` |
-| `lib/` | supplied | Support code (`util/`), default `selftest()` |
+| `lib/` | supplied | Support code (`util/`), default `selftest()`, weak hook stubs (`stubs.c`) |
 | `include/` | supplied | Every interface header, grouped by role (below) |
 | `tests/` | supplied | Public tests |
 | `Makefile`, `docs/` | supplied | |
 
-New homework material arrives by `git pull upstream hwN`. Those updates only
-ever **add** files under `kernel/` and `user/prog/` (starter skeletons and
-stubs, named so they won't collide with yours, e.g. `kernel/hw2_stubs.c`) and
-never change a file that already exists there, so they merge without conflicts as long as you
-leave the supplied paths alone. If you need different behavior from a
-supplied file, ask; don't edit it.
+New homework material arrives by `git pull upstream hwN`. Those updates never
+change a file that already exists under `kernel/` or `user/prog/` (and weak
+default stubs live in `lib/stubs.c` rather than `kernel/`), so they merge
+without conflicts as long as you leave the supplied paths alone. If you need
+different behavior from a supplied file, ask; don't edit it.
 
 Headers are included by their layer:
 
 | Include | Contents |
 |---|---|
-| `<platform/...>` | The machine, one header per device: `uart.h`, `intc.h` (interrupt controller), `systick.h`, `block.h`, `rng.h`, `trace.h`, plus `memmap.h` (physical map), `memory.h` (`pa_to_kva`), `mmu.h`, `trap.h`, `boot.h` |
-| `<kernel/...>` | Kernel interfaces, e.g. `panic.h`. Each function is marked *[student]* (you implement it) or *[supplied]* |
+| `<platform/...>` | The machine, one header per device: `uart.h`, `intc.h` (interrupt controller), `systick.h`, `block.h`, `rng.h`, `trace.h`, plus `memmap.h` (physical map & high-half bases), `memory.h` (`pa_to_kva`), `mmu.h`, `trap.h`, `boot.h` |
+| `<kernel/...>` | Kernel interfaces, e.g. `panic.h`, `task.h`. Each function is marked *[student]* (you implement it) or *[supplied]* |
 | `<util/...>` | General helpers: `string.h` |
+| `<uapi/...>` | ABI shared between kernel and programs: `syscall.h`, `errno.h`, `limits.h`, `types.h` |
 
 ## Build
 
@@ -42,7 +42,7 @@ Headers are included by their layer:
 - Code is C11, freestanding, built with `-Wall -Wextra -Werror`. There is no C
   library; use `<util/string.h>`.
 - Each test has a budget of 2,000,000 instructions, of which booting takes
-  about 50,000 plus roughly half an instruction per byte of your kernel's
+  about 60,000 plus roughly half an instruction per byte of your kernel's
   code, data, and zero-initialized data (`.bss`, which the Boot ROM clears on
   every boot). Large static arrays therefore cost boot time; a 64 KiB array
   costs about 25,000 instructions.
@@ -51,8 +51,8 @@ Headers are included by their layer:
 
 ## Boot and hooks
 
-The platform calls two functions that you must define (the starter files
-define them as panicking stubs):
+The platform calls two functions that you must define (weak panicking defaults
+live in `lib/stubs.c`):
 
 | Hook | Called | Declared in |
 |---|---|---|
@@ -60,12 +60,17 @@ define them as panicking stubs):
 | `irq_handler()` | on every interrupt: SVC mode, IRQs masked, interrupted context already saved | `<kernel/irq.h>` |
 
 `kernel_main` must call, in order: `console_init()`, `irq_enable_all()`,
-`proc_init()` (from HW2), `selftest()`, then start the shell. `selftest()`
-does nothing in a normal build; a test build replaces it with a test (see below).
+`task_init()` (from HW2), `selftest()`, then start the shell (in HW1 directly;
+from HW2 by spawning `"msh"` and reaping children in an init loop).
+`selftest()` does nothing in a normal build; a test build replaces it with a
+test (see below).
 
-Any other exception (undefined instruction, SVC, abort) is reported on the
-console as `panic: unexpected ...` and halts. So does `panic()`, which also
-writes TRACE value `0xdead0000`.
+Any other exception (undefined instruction, SVC, abort) saves a
+`struct trap_frame` (`<platform/trap.h>`) on the current SVC kernel stack and
+by default is reported on the console as `panic: unexpected ...` and halts. So
+does `panic()`, which also writes TRACE value `0xdead0000`. Later homeworks
+override the weak `svc_handler`, `abort_handler`, and `sched_preempt_pending`
+hooks.
 
 ## Tests
 
@@ -76,10 +81,10 @@ Each public test is `tests/hwN/NAME.toml`, run with `minemu test`:
 - **Selftests** also have a `tests/hwN/NAME.c` that defines `selftest()` (and
   may define test programs). It is linked into a separate image (under
   `build/tests/`) in place of the default, and runs inside your kernel, using
-  only the declared interfaces. From HW2 it runs as process 1 and drives your
-  kernel through the program API. It
-  reports with `TEST_PASS(code)` (TRACE `0x2.......`) or `TEST_FAIL(code)`
-  (`0xf.......`), and the manifest checks for the pass value.
+  only the declared interfaces. Kernel selftests report via `<kernel/selftest.h>`
+  (`TEST_PASS`/`TEST_FAIL`); program-API tests report via `<test.h>`
+  (`USER_TEST_PASS`/`USER_TEST_FAIL`, backed by `SYS_TRACE`). Both emit TRACE
+  `0x2.......` (pass) or `0xf.......` (fail).
 
 A failing test prints every failed check plus the end of your UART output and
 the trace values. The autograder runs these tests plus hidden tests of the
@@ -113,31 +118,36 @@ same two kinds.
 | `help` | Lists the commands |
 | Unknown command | Prints `NAME: command not found\n`, where `NAME` is the first word |
 
-## HW2: system calls and processes
+## HW2: system calls and unified tasks
 
 **Interfaces you implement:**
 
 - `<kernel/syscall.h>`: `syscall_dispatch` and the `copy_*_user` helpers.
-- `<kernel/proc.h>`: `proc_init`, `proc_spawn`, `proc_exit`, `proc_waitpid`,
-  `proc_current_pid`.
+- `<kernel/task.h>`: `task_init`, `task_spawn`, `task_exit`, `task_waitpid`,
+  `task_current_pid`.
 - `<kernel/sched.h>`: `sched_yield`.
-- The HW1 `console_getc()` must now yield to other ready processes while it
-  waits.
+- The HW1 `console_getc()` must now yield to other ready tasks while it waits.
 
 **Supplied:**
 
-- `<kernel/context.h>`: `context_switch` and `context_init`.
+- `<kernel/context.h>`: `context_switch` and `context_init` (including banked
+  user `sp`/`lr`).
 - `<kernel/kstack.h>`: a pool of 8 KiB kernel stacks
   (`kstack_alloc`/`kstack_free`).
 - `<kernel/program.h>`: the program registry.
 - The program library in `user/lib/`, which calls your `syscall_dispatch`.
 
+**Unified task model:** Design a single `struct task` table (`TASK_MAX = 32`
+slots) where every schedulable entity is a task. Later homeworks reuse the same
+table for internal kernel threads (HW3) and POSIX-style user threads sharing a
+process's `tgid`, file table, and address space (HW4–HW5).
+
 **Programs** live in `user/prog/` and register with `PROGRAM(name, main)`,
 where `main` is `int main(int argc, char *argv[])`. They may use only the
-program API (`<unistd.h>`, `<spawn.h>`, `<sys/wait.h>`, `<errno.h>`) and
-`<util/string.h>`, never kernel internals. That is what lets the same
-programs run as user processes from HW5. Until then they run as kernel-mode
-processes inside your kernel.
+program API (`<unistd.h>`, `<spawn.h>`, `<sys/wait.h>`, `<errno.h>`, `<test.h>`)
+and `<util/string.h>`, never kernel internals. That is what lets the same
+programs run as user processes from HW5. Until then they run linked inside your
+kernel image.
 
 **System calls** (numbers in `<uapi/syscall.h>`; every call returns a negative
 errno on failure):
@@ -146,23 +156,26 @@ errno on failure):
 |---|---|
 | `write(fd, buf, len)` | fds 1 and 2 write to the console and return `len`; other fds return `-EBADF` |
 | `read(fd, buf, len)` | fd 0 waits for console input and returns 1 to `len` bytes; other fds return `-EBADF` |
-| `spawn(name, argv)` | Creates a child running the program, with a copy of `argv` (`argv` may be `NULL`: the child gets `{name, NULL}`). Errors: `-ENOENT`, `-EAGAIN` (16 processes including zombies and process 1), `-E2BIG` |
+| `spawn(name, argv)` | Creates a child running the program, with a copy of `argv` (`argv` may be `NULL`: the child gets `{name, NULL}`). Errors: `-ENOENT`, `-EAGAIN` (`TASK_MAX` = 32 tasks including zombies and task 1), `-E2BIG` |
 | `exit(status)` | Ends the caller. Returning from `main` does the same. |
 | `waitpid(pid, &status, 0)` | Waits for and reaps a child (`pid -1`: any child); returns its pid and stores its exit status. Error: `-ECHILD` if no matching child |
-| `getpid()` | The boot thread is process 1; children get 2, 3, ... |
-| `yield()` | Lets other ready processes run |
+| `getpid()` | The boot task (`init`) is process 1; children get 2, 3, ... |
+| `yield()` | Lets other ready tasks run |
+| `trace(value)` | Emits `value` to the host-visible TRACE device (`trace_event(value)`) |
 
 **Scheduling** is cooperative and first-in, first-out. `spawn` puts the child
 at the tail of the ready queue and returns without switching. `yield` (and a
 waiting `waitpid` or `read`) moves the caller to the tail and runs the head.
 When a process exits, its children are re-parented to process 1.
 
-**Shell:** `run NAME ARGS...` spawns `NAME` with `argv = {NAME, ARGS..., NULL}`
-and waits for it.
+**Shell (`user/prog/msh.c`):** Move `msh` into `user/prog/msh.c` (`PROGRAM(msh,
+msh_main)`) using only the program API (`read`, `write`, `spawn`, `waitpid`).
+`kernel_main` (process 1 / `init`) calls `selftest()`, then spawns `"msh"` and
+loops reaping children. Add `run NAME ARGS...`, which spawns `NAME` with
+`argv = {NAME, ARGS..., NULL}` and waits for it:
 
 | Case | Prints |
 |---|---|
 | No such program | `run: NAME: no such program\n` |
 | Exit status not 0 | `NAME: exit status N\n` |
 | Exit status 0 | nothing extra |
-

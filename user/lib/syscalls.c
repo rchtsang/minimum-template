@@ -49,3 +49,7 @@ pid_t getpid(void) {
 void yield(void) {
     CALL(SYS_YIELD, 0, 0, 0, 0);
 }
+
+void trace(uint32_t value) {
+    CALL(SYS_TRACE, value, 0, 0, 0);
+}

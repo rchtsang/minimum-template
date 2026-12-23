@@ -1,7 +1,8 @@
-# Selftest: cooperative scheduling runs ready processes first-in, first-out.
+# Program-API test: cooperative scheduling runs ready tasks first-in, first-out.
 image = "../../build/tests/hw2/yield-order/minimum.img"
 boot_rom = "../../bootloader/bootloader.bin"
 max_ticks = 2000000
 
 [assert]
+uart0_contains = "[ABABAB]"
 trace_values = [0x20000210]

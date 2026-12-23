@@ -1,20 +1,21 @@
 /*
- * Selftest: process lifecycle through the program API. Runs as process 1.
- * Each failed check emits a distinct TEST_FAIL code; all passing emits
- * TEST_PASS(0x200).
+ * Program-API test: process lifecycle through the program API. Runs as
+ * process 1 (init) and reports via SYS_TRACE (USER_TEST_PASS/FAIL).
  */
 #include <errno.h>
 #include <kernel/program.h>
 #include <kernel/selftest.h>
+#include <kernel/task.h>
 #include <spawn.h>
 #include <sys/wait.h>
+#include <test.h>
 #include <unistd.h>
 #include <util/string.h>
 
 #define CHECK(condition, code)      \
     do {                            \
         if (!(condition)) {         \
-            TEST_FAIL(code);        \
+            USER_TEST_FAIL(code);   \
             return;                 \
         }                           \
     } while (0)
@@ -106,23 +107,23 @@ void selftest(void) {
     CHECK(spawn("no-such-program", NULL) == -ENOENT, 0x0b);
     CHECK(waitpid(-1, NULL, 1) == -EINVAL, 0x0c);
 
-    /* The table holds PROC_MAX (16) processes, including process 1. */
-    for (int i = 0; i < 15; ++i) {
+    /* The unified task table holds TASK_MAX tasks, including task 1 (init). */
+    for (int i = 0; i < TASK_MAX - 1; ++i) {
         CHECK(spawn("idle", NULL) > 0, 0x10 + i);
     }
-    CHECK(spawn("idle", NULL) == -EAGAIN, 0x20);
-    for (int i = 0; i < 15; ++i) {
-        CHECK(waitpid(-1, NULL, 0) > 0, 0x30 + i);
+    CHECK(spawn("idle", NULL) == -EAGAIN, 0x40);
+    for (int i = 0; i < TASK_MAX - 1; ++i) {
+        CHECK(waitpid(-1, NULL, 0) > 0, 0x50 + i);
     }
-    CHECK(waitpid(-1, NULL, 0) == -ECHILD, 0x40);
+    CHECK(waitpid(-1, NULL, 0) == -ECHILD, 0x80);
     child = spawn("idle", NULL);   /* slots are reusable after reaping */
-    CHECK(child > 0 && waitpid(child, NULL, 0) == child, 0x41);
+    CHECK(child > 0 && waitpid(child, NULL, 0) == child, 0x81);
 
     /* Orphans are re-parented to process 1, which can then reap them. */
     child = spawn("abandon", NULL);
-    CHECK(waitpid(child, &status, 0) == child && status == 0, 0x50);
+    CHECK(waitpid(child, &status, 0) == child && status == 0, 0x90);
     pid_t orphan = waitpid(-1, &status, 0);
-    CHECK(orphan > child && status == 7, 0x51);
+    CHECK(orphan > child && status == 7, 0x91);
 
-    TEST_PASS(0x200);
+    USER_TEST_PASS(0x200);
 }
