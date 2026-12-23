@@ -7,6 +7,7 @@
  */
 #include <kernel/panic.h>
 #include <kernel/syscall.h>
+#include <semaphore.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -60,4 +61,53 @@ int sleep_ticks(uint32_t n) {
 
 uint32_t ticks(void) {
     return (uint32_t)CALL(SYS_TICKS, 0, 0, 0, 0);
+}
+
+int close(int fd) {
+    return (int)CALL(SYS_CLOSE, fd, 0, 0, 0);
+}
+
+int pipe(int fds[2]) {
+    return (int)CALL(SYS_PIPE, fds, 0, 0, 0);
+}
+
+int dup2(int oldfd, int newfd) {
+    return (int)CALL(SYS_DUP2, oldfd, newfd, 0, 0);
+}
+
+int sem_init(sem_t *sem, int pshared, unsigned value) {
+    if (sem == NULL || pshared != 0) {
+        return -EINVAL;
+    }
+    long handle = CALL(SYS_SEM_CREATE, value, 0, 0, 0);
+    if (handle < 0) {
+        return (int)handle;
+    }
+    sem->handle = (int)handle;
+    return 0;
+}
+
+int sem_wait(sem_t *sem) {
+    if (sem == NULL) {
+        return -EINVAL;
+    }
+    return (int)CALL(SYS_SEM_WAIT, sem->handle, 0, 0, 0);
+}
+
+int sem_post(sem_t *sem) {
+    if (sem == NULL) {
+        return -EINVAL;
+    }
+    return (int)CALL(SYS_SEM_POST, sem->handle, 0, 0, 0);
+}
+
+int sem_destroy(sem_t *sem) {
+    if (sem == NULL) {
+        return -EINVAL;
+    }
+    int rc = (int)CALL(SYS_SEM_DESTROY, sem->handle, 0, 0, 0);
+    if (rc == 0) {
+        sem->handle = -1;
+    }
+    return rc;
 }

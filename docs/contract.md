@@ -249,3 +249,67 @@ loops reaping children. Add `run NAME ARGS...`, which spawns `NAME` with
 - `kthread_join(tid, &retval)` blocks until `tid` exits, reaps its slot and
   kernel stack, stores `retval` if non-NULL, and returns `0` (or `-EINVAL` for
   self or a non-kthread, `-ESRCH` if no such joinable kthread exists).
+
+## HW4: synchronization, files, pipes, and user pthreads
+
+**Interfaces you implement:**
+
+- `<kernel/sync.h>`: `mutex_init`, `mutex_lock`, `mutex_unlock`,
+  `semaphore_init`, `semaphore_down`, `semaphore_up`, `cond_init`, `cond_wait`,
+  `cond_signal`, `cond_broadcast`.
+- `<kernel/file.h>`: `task_fd_table`, `console_file`, `pipe_create`.
+- `<kernel/pthread.h>`: `task_pthread_create`, `task_pthread_join`,
+  `task_pthread_exit`, `task_current_tid`.
+- `<kernel/syscall.h>`: route `SYS_READ`/`SYS_WRITE` through `task_fd_table()`
+  and add `SYS_CLOSE`, `SYS_PIPE`, `SYS_DUP2`, `SYS_SEM_CREATE`,
+  `SYS_SEM_WAIT`, `SYS_SEM_POST`, `SYS_SEM_DESTROY`, `SYS_PTHREAD_CREATE`,
+  `SYS_PTHREAD_JOIN`, `SYS_PTHREAD_EXIT`, and `SYS_GETTID`.
+
+**Supplied:**
+
+- `<kernel/file.h>` (`lib/file.c`): pooled, reference-counted `struct file`
+  and `struct fd_table` (`file_create`, `file_get`, `file_put`,
+  `fd_table_create`, `fd_table_get`, `fd_table_put`, `fd_table_clone`,
+  `fd_alloc`, `fd_get`, `fd_close`, `fd_dup2`).
+- User headers `<pthread.h>`, `<semaphore.h>`, and `close`/`pipe`/`dup2` in
+  `<unistd.h>`, plus `user/lib/pthread.c` (user return trampoline) and
+  `user/lib/syscalls.c`.
+
+**Synchronization (`<kernel/sync.h>`):**
+
+- Built on HW3 wait queues (`sched_block` / `sched_wake_*`) using `irq_save` /
+  `irq_restore` around state checks so no wakeups are lost.
+- `mutex_unlock` must be called only by the owning task.
+- `cond_wait(c, m)` uses Mesa semantics: atomically releases `m` and blocks on
+  `c->waiters`, then re-acquires `m` before returning.
+
+**File descriptors and console file:**
+
+- Process 1 (`init`) starts with fds 0, 1, and 2 referencing `console_file()`.
+- `task_spawn()` clones the parent's `fd_table` (`fd_table_clone`), so children
+  inherit open fds (including redirected pipes). Sibling pthreads share the
+  same `fd_table` (`fd_table_get`). Exiting drops the reference
+  (`fd_table_put`), closing all fds when the last thread in the process exits.
+
+**Pipes (`pipe_create` / `pipe(int fds[2])`):**
+
+- Bounded buffer (at least 128 bytes) synchronized with a mutex and condition
+  variables (`not_empty` / `not_full`).
+- `fds[0]` is read-only (writing returns `-EBADF`); `fds[1]` is write-only
+  (reading returns `-EBADF`).
+- Reading blocks while empty and writers remain, and returns `0` (EOF) once
+  empty with no open writers.
+- Writing blocks while full and readers remain, and returns `-EPIPE` (or
+  partial bytes already written) once no open readers remain.
+
+**User semaphores (`<semaphore.h>`) and pthreads (`<pthread.h>`):**
+
+- `sem_init` requires `pshared == 0` (`-EINVAL` otherwise); handles are scoped
+  to the owning process (`tgid`) and cleaned up on process exit.
+  `sem_destroy` returns `-EBUSY` if waiters are blocked on the semaphore.
+- `pthread_create` creates a sibling task sharing the caller's `tgid` and
+  refcounted `fd_table` (up to `PTHREADS_PER_PROC_MAX` = 4 live/unjoined
+  threads per process, returning `-EAGAIN` beyond that).
+- `pthread_join(tid, &retval)` joins only sibling pthreads in the same process
+  (`-EDEADLK` for self, `-EINVAL` for non-pthread or different process,
+  `-ESRCH` if absent). `pthread_self()` returns the calling task's `tid`.

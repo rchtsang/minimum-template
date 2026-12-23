@@ -4,11 +4,14 @@
  * Define the corresponding function anywhere under kernel/ and the linker
  * automatically selects your definition over these defaults.
  */
+#include <kernel/file.h>
 #include <kernel/irq.h>
 #include <kernel/kthread.h>
 #include <kernel/main.h>
 #include <kernel/panic.h>
+#include <kernel/pthread.h>
 #include <kernel/sched.h>
+#include <kernel/sync.h>
 #include <kernel/syscall.h>
 #include <kernel/uaccess.h>
 #include <platform/trap.h>
@@ -104,6 +107,97 @@ __attribute__((weak)) int kthread_join(tid_t tid, int *retval) {
 __attribute__((weak)) void kthread_exit(int retval) {
     (void)retval;
     panic("kthread_exit: not implemented");
+}
+
+/* Overridden in HW4 for sleeping synchronization, files/pipes, and pthreads. */
+__attribute__((weak)) void mutex_init(struct mutex *m) {
+    (void)m;
+    panic("mutex_init: not implemented");
+}
+
+__attribute__((weak)) void mutex_lock(struct mutex *m) {
+    (void)m;
+    panic("mutex_lock: not implemented");
+}
+
+__attribute__((weak)) void mutex_unlock(struct mutex *m) {
+    (void)m;
+    panic("mutex_unlock: not implemented");
+}
+
+__attribute__((weak)) void semaphore_init(struct semaphore *s, unsigned value) {
+    (void)s;
+    (void)value;
+    panic("semaphore_init: not implemented");
+}
+
+__attribute__((weak)) void semaphore_down(struct semaphore *s) {
+    (void)s;
+    panic("semaphore_down: not implemented");
+}
+
+__attribute__((weak)) void semaphore_up(struct semaphore *s) {
+    (void)s;
+    panic("semaphore_up: not implemented");
+}
+
+__attribute__((weak)) void cond_init(struct condvar *c) {
+    (void)c;
+    panic("cond_init: not implemented");
+}
+
+__attribute__((weak)) void cond_wait(struct condvar *c, struct mutex *m) {
+    (void)c;
+    (void)m;
+    panic("cond_wait: not implemented");
+}
+
+__attribute__((weak)) void cond_signal(struct condvar *c) {
+    (void)c;
+    panic("cond_signal: not implemented");
+}
+
+__attribute__((weak)) void cond_broadcast(struct condvar *c) {
+    (void)c;
+    panic("cond_broadcast: not implemented");
+}
+
+__attribute__((weak)) struct fd_table *task_fd_table(void) {
+    panic("task_fd_table: not implemented");
+}
+
+__attribute__((weak)) struct file *console_file(void) {
+    panic("console_file: not implemented");
+}
+
+__attribute__((weak)) int pipe_create(struct fd_table *table, int fds[2]) {
+    (void)table;
+    (void)fds;
+    panic("pipe_create: not implemented");
+}
+
+__attribute__((weak)) tid_t task_pthread_create(
+    void (*entry)(void *(*)(void *), void *),
+    void *(*start_routine)(void *), void *arg) {
+    (void)entry;
+    (void)start_routine;
+    (void)arg;
+    panic("task_pthread_create: not implemented");
+}
+
+__attribute__((weak)) int task_pthread_join(tid_t tid, void **retval) {
+    (void)tid;
+    (void)retval;
+    panic("task_pthread_join: not implemented");
+}
+
+__attribute__((weak)) void task_pthread_exit(void *retval) {
+    (void)retval;
+    panic("task_pthread_exit: not implemented");
+}
+
+__attribute__((weak)) tid_t task_current_tid(void) {
+    panic("task_current_tid: not implemented");
 }
 
 /* Overridden in HW5 to handle user-mode system calls (svc #0). */

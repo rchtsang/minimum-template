@@ -1,4 +1,4 @@
-/* Core process and I/O calls. POSIX names and signatures. */
+/* Core process, I/O, and file descriptor calls. POSIX names and signatures. */
 #ifndef UNISTD_H
 #define UNISTD_H
 
@@ -17,9 +17,9 @@
 
 /* HW2: console I/O, processes, and test trace. */
 
-/* Reads 1 to len bytes; waits until at least one is available. fd 0 is the console. */
+/* Reads 1 to len bytes (or 0 on pipe/file EOF); blocks until data or EOF. */
 ssize_t read(int fd, void *buf, size_t len);
-/* Writes len bytes; fds 1 and 2 are the console. Returns len. */
+/* Writes len bytes; returns bytes written or -errno (e.g. -EBADF, -EPIPE). */
 ssize_t write(int fd, const void *buf, size_t len);
 /* Process 1 is the initial kernel init task; children get increasing pids. */
 pid_t getpid(void);
@@ -28,5 +28,14 @@ void exit(int status) __attribute__((noreturn));
 void _exit(int status) __attribute__((noreturn));
 /* Emits a host-visible TRACE event (used by program tests). */
 void trace(uint32_t value);
+
+/* HW4: file descriptors and pipes. */
+
+/* Closes open descriptor `fd`; returns 0 or -EBADF. */
+int close(int fd);
+/* Creates a pipe: fds[0] reads, fds[1] writes. Returns 0, -EMFILE, or -EAGAIN. */
+int pipe(int fds[2]);
+/* Duplicates `oldfd` onto `newfd` (closing `newfd` first if open). */
+int dup2(int oldfd, int newfd);
 
 #endif

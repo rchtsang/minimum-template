@@ -1,0 +1,8 @@
+# Program-API test: sem_init, sem_wait, sem_post, and sem_destroy across pthreads.
+image = "../../build/tests/hw4/sem-user/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000403]

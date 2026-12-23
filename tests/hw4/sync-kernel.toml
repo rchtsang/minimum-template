@@ -1,0 +1,8 @@
+# Kernel selftest: mutex, semaphore, and condvar exercised by kthreads.
+image = "../../build/tests/hw4/sync-kernel/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000401]

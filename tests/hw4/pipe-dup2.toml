@@ -1,0 +1,8 @@
+# Program-API test: dup2() stdout redirection across spawn() with pipe EOF.
+image = "../../build/tests/hw4/pipe-dup2/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000405]
