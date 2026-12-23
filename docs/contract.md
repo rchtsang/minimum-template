@@ -93,15 +93,17 @@ same two kinds.
 ## HW1: console and interrupts
 
 **Interfaces you implement:** `<kernel/console.h>` (`console_init`,
-`console_putc`, `console_write`, `console_getc`, `console_irq`) and
-`irq_handler`.
+`console_putc`, `console_write`, `console_getc`, `console_read`, `console_irq`)
+and `irq_handler`.
 
 - Output to UART0 is polled.
 - Input is interrupt-driven: `irq_handler` claims each pending source, calls
   `console_irq()` for UART0, and writes EOI, until CLAIM reports
   `IRQ_NONE`. `console_irq()` moves received bytes into a ring buffer
-  of at least 64 bytes, and `console_getc()` takes them out in order, waiting
-  while the buffer is empty.
+  of at least 64 bytes, `console_getc()` takes one byte out in order (waiting
+  while the buffer is empty), and `console_read(buf, len)` waits for at least
+  one byte (if `len > 0`) and drains up to `len` buffered bytes without
+  blocking further.
 
 **Shell behavior the tests check:**
 
@@ -122,11 +124,16 @@ same two kinds.
 
 **Interfaces you implement:**
 
-- `<kernel/syscall.h>`: `syscall_dispatch` and the `copy_*_user` helpers.
+- `<kernel/syscall.h>`: `syscall_dispatch` (fixed 4-word register convention
+  matching ARM `svc #0` from HW5).
+- `<kernel/uaccess.h>`: dedicated user-memory copy module (`copy_from_user`,
+  `copy_to_user`, `copy_string_from_user`), kept separate from `syscall.c` so
+  HW5 only upgrades `uaccess.c` for page-table validation.
 - `<kernel/task.h>`: `task_init`, `task_spawn`, `task_exit`, `task_waitpid`,
   `task_current_pid`.
 - `<kernel/sched.h>`: `sched_yield`.
-- The HW1 `console_getc()` must now yield to other ready tasks while it waits.
+- The HW1 `console_getc()` / `console_read()` must now yield to other ready
+  tasks while waiting.
 
 **Supplied:**
 
