@@ -4,9 +4,10 @@ boot_rom = "../../bootloader/bootloader.bin"
 max_ticks = 2000000
 
 [[inputs]]
-after_uart0 = "msh> "
-text = "run hello\n"
+at_tick = 0
+uart = 0
+data = "run hello\n"
 
 [assert]
-uart0_contains = ["msh> ", "hello, world\n"]
+uart0_contains = "msh> run hello\nhello, world\nmsh> "
 uart0_not_contains = ["panic", "exit status", "no such program"]

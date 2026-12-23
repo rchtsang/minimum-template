@@ -38,9 +38,10 @@ static int uaccess_fault_main(int argc, char *argv[]) {
     if (pipe(p) != 0) {
         return 6;
     }
-    if (write(p[1], "abcdefgh", 8) != 8) {
+    if (write(p[1], "0123456789abcdef", 16) != 16) {
         return 7;
     }
+    close(p[1]);
     if (read(p[0], (void *)(uintptr_t)0xc0007000u, 4) != -EFAULT) {
         return 8;
     }
@@ -51,7 +52,6 @@ static int uaccess_fault_main(int argc, char *argv[]) {
         return 10;
     }
     close(p[0]);
-    close(p[1]);
 
     /* Invalid strings passed to spawn() and execv(). */
     if (spawn((const char *)(uintptr_t)0xc0007000u, NULL) != -EFAULT) {

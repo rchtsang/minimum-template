@@ -10,6 +10,11 @@
 #include <util/string.h>
 
 void selftest(void) {
+    /* Warm up the kernel heap (kmalloc carves one 4 KiB frame on first use). */
+    void *warm = kmalloc(sizeof(struct address_space));
+    TEST_REQUIRE(warm != NULL, 0x00);
+    kfree(warm);
+
     size_t frames_start = frame_free_count();
 
     struct address_space *as = as_create();

@@ -4,6 +4,6 @@ boot_rom = "../../bootloader/bootloader.bin"
 max_ticks = 2000000
 
 [assert]
-uart0_contains = ["ARGS_OK\n"]
+uart0_contains = "ARGS_OK\n"
 uart0_not_contains = ["panic"]
 trace_values = [0x20000503]
