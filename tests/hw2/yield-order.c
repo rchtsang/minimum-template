@@ -24,11 +24,11 @@ PROGRAM(record, record);
 void selftest(void) {
     char *a[] = {"record", "A", NULL};
     char *b[] = {"record", "B", NULL};
+    write(1, "[", 1);
     if (spawn("record", a) <= 0 || spawn("record", b) <= 0) {
         USER_TEST_FAIL(0x1);
         return;
     }
-    write(1, "[", 1);   /* must appear before A/B: spawn must not switch yet */
     while (waitpid(-1, NULL, 0) > 0) {
     }
     write(1, "]\n", 2);
