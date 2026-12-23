@@ -1,13 +1,22 @@
 /*
  * UART0 and UART1 MMIO registers. [supplied]
  *
- * Usage:
- *   - TX (polled): wait while (UART0->status & UART_STATUS_TX_READY) == 0,
- *     then write a byte to UART0->tx_data.
- *   - RX (interrupt-driven): set UART0->control = UART_CONTROL_RX_IRQ_ENABLE
- *     and call irq_enable(IRQ_UART0). Inside the IRQ handler, drain bytes
- *     while (UART0->status & UART_STATUS_RX_READY) != 0 by reading
- *     UART0->rx_data.
+ * Polled transmit and IRQ-driven receive pattern:
+ *
+ * ```c
+ * static void uart0_putc(char c) {
+ *     while ((UART0->status & UART_STATUS_TX_READY) == 0U) {
+ *     }
+ *     UART0->tx_data = (uint8_t)c;
+ * }
+ *
+ * static void uart0_drain_rx(void) {
+ *     while ((UART0->status & UART_STATUS_RX_READY) != 0U) {
+ *         char c = (char)UART0->rx_data;
+ *         (void)c;
+ *     }
+ * }
+ * ```
  */
 #ifndef PLATFORM_UART_H
 #define PLATFORM_UART_H
