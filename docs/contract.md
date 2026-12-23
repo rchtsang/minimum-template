@@ -60,10 +60,10 @@ live in `lib/stubs.c`):
 | `irq_handler()` | on every interrupt: SVC mode, IRQs masked, interrupted context already saved | `<kernel/irq.h>` |
 
 `kernel_main` must call, in order: `console_init()`, `irq_enable_all()`,
-`task_init()` (from HW2), `selftest()`, then start the shell (in HW1 directly;
-from HW2 by spawning `"msh"` and reaping children in an init loop).
-`selftest()` does nothing in a normal build; a test build replaces it with a
-test (see below).
+`task_init()` (from HW2), `timer_init()` (from HW3), `selftest()`, then start
+the shell (in HW1 directly; from HW2 by spawning `"msh"` and reaping children
+in an init loop). `selftest()` does nothing in a normal build; a test build
+replaces it with a test (see below).
 
 Any other exception (undefined instruction, SVC, abort) saves a
 `struct trap_frame` (`<platform/trap.h>`) on the current SVC kernel stack and
@@ -179,3 +179,66 @@ loops reaping children. Add `run NAME ARGS...`, which spawns `NAME` with
 | No such program | `run: NAME: no such program\n` |
 | Exit status not 0 | `NAME: exit status N\n` |
 | Exit status 0 | nothing extra |
+
+## HW3: preemptive scheduling and kernel threads
+
+**Interfaces you implement:**
+
+- `<kernel/sched.h>`: preemptive `sched_yield`, `sched_tick`,
+  `sched_preempt_pending`, `sched_sleep`, `sched_block`, `sched_wake_one`,
+  `sched_wake_all`.
+- `<kernel/kthread.h>`: `kthread_create`, `kthread_join`, `kthread_exit`.
+- `<kernel/irq.h>`: `irq_handler()` must now dispatch `IRQ_SYSTICK` by calling
+  `timer_ack()` followed by `sched_tick()`, then writing EOI.
+- `<kernel/syscall.h>`: handle `SYS_SLEEP_TICKS` and `SYS_TICKS`.
+- Blocking I/O and waits: `console_getc()`, `task_waitpid()`, and
+  `kthread_join()` must block on wait queues (`sched_block`/`sched_wake_*`)
+  rather than busy-yielding.
+
+**Supplied:**
+
+- `<kernel/timer.h>` (`platform/timer.c`): `timer_init()`, `timer_ack()`,
+  `timer_now()` (`TIMER_PERIOD_TICKS = 1000`).
+- `<util/list.h>` (`lib/util/list.c`): intrusive doubly linked list.
+- `waitq_init()` (`lib/waitq.c`) for `struct waitq`.
+- `sleep_ticks()` and `ticks()` wrappers in `user/include/spawn.h` and
+  `user/lib/syscalls.c`.
+
+**Preemptive round-robin scheduling:**
+
+- Each runnable task gets a quantum of `SCHED_QUANTUM_TICKS` (4) scheduler
+  ticks. When a task runs out of quantum in `sched_tick()`, mark preemption
+  pending so `sched_preempt_pending()` (called by `platform/vectors.S` right
+  after `irq_handler()`) moves the task to the tail of the ready queue and
+  switches to the head.
+- Keep an **idle kernel thread** (outside the `TASK_MAX` capacity so `TASK_MAX`
+  user/kthread tasks can still exist) that runs `wfi` whenever the ready queue
+  is empty and yields immediately when any task becomes ready.
+
+**System calls (new in HW3):**
+
+| Call | Requirement |
+|---|---|
+| `sleep_ticks(n)` | Blocks the caller for at least `n` scheduler ticks (`n == 0` returns `0` immediately); returns `0` |
+| `ticks()` | Returns `timer_now()` (scheduler ticks elapsed since `timer_init()`) |
+
+**Wait queues:**
+
+- `sched_block(wq)` is called with IRQs masked, appends the current task to
+  `wq->waiters`, marks it blocked, switches away, and returns with IRQs still
+  masked after a wake.
+- `sched_wake_one(wq)` wakes the first waiter (FIFO); `sched_wake_all(wq)`
+  wakes every waiter. Both are safe from thread and IRQ context.
+
+**Internal kernel threads (`<kernel/kthread.h>`):**
+
+- Linux-style kernel threads live in the unified `struct task` table, run in
+  SVC mode (`mm == NULL`), and are internal to the kernel.
+- `kthread_create(fn, arg)` allocates a task slot and kernel stack, enqueues
+  the thread at the tail of the ready queue, and returns its `tid` (or
+  `-EAGAIN` if full).
+- `kthread_exit(retval)` (or returning from `fn`) ends the thread and wakes any
+  joiner.
+- `kthread_join(tid, &retval)` blocks until `tid` exits, reaps its slot and
+  kernel stack, stores `retval` if non-NULL, and returns `0` (or `-EINVAL` for
+  self or a non-kthread, `-ESRCH` if no such joinable kthread exists).

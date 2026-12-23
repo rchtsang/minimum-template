@@ -53,3 +53,11 @@ void yield(void) {
 void trace(uint32_t value) {
     CALL(SYS_TRACE, value, 0, 0, 0);
 }
+
+int sleep_ticks(uint32_t n) {
+    return (int)CALL(SYS_SLEEP_TICKS, n, 0, 0, 0);
+}
+
+uint32_t ticks(void) {
+    return (uint32_t)CALL(SYS_TICKS, 0, 0, 0, 0);
+}

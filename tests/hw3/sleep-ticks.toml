@@ -1,0 +1,9 @@
+# sleep_ticks() blocks for at least N ticks and wakes shorter sleepers first.
+image = "../../build/tests/hw3/sleep-ticks/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[assert]
+uart0_contains = "SL"
+uart0_not_contains = ["LS", "panic"]
+trace_values = [0x20000302]

@@ -1,0 +1,9 @@
+# Preemptive round-robin: two CPU-bound tasks interleave without calling yield().
+image = "../../build/tests/hw3/preempt-rr/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[assert]
+uart0_contains = "BA"
+uart0_not_contains = ["AAAA", "BBBB", "panic"]
+trace_values = [0x20000301]

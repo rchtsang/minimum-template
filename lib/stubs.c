@@ -5,8 +5,10 @@
  * automatically selects your definition over these defaults.
  */
 #include <kernel/irq.h>
+#include <kernel/kthread.h>
 #include <kernel/main.h>
 #include <kernel/panic.h>
+#include <kernel/sched.h>
 #include <kernel/syscall.h>
 #include <platform/trap.h>
 
@@ -30,8 +32,54 @@ __attribute__((weak)) long syscall_dispatch(long number, long a0, long a1,
     panic("syscall_dispatch: not implemented");
 }
 
-/* Overridden in HW3 to trigger preemptive rescheduling on IRQ return. */
+/* Overridden in HW2/HW3 for cooperative and preemptive scheduling. */
+__attribute__((weak)) void sched_yield(void) {
+    panic("sched_yield: not implemented");
+}
+
+__attribute__((weak)) void sched_tick(void) {
+    panic("sched_tick: not implemented");
+}
+
 __attribute__((weak)) void sched_preempt_pending(void) {
+}
+
+__attribute__((weak)) void sched_sleep(uint32_t ticks) {
+    (void)ticks;
+    panic("sched_sleep: not implemented");
+}
+
+__attribute__((weak)) void sched_block(struct waitq *waitq) {
+    (void)waitq;
+    panic("sched_block: not implemented");
+}
+
+__attribute__((weak)) void sched_wake_one(struct waitq *waitq) {
+    (void)waitq;
+    panic("sched_wake_one: not implemented");
+}
+
+__attribute__((weak)) void sched_wake_all(struct waitq *waitq) {
+    (void)waitq;
+    panic("sched_wake_all: not implemented");
+}
+
+/* Overridden in HW3 for internal kernel threads. */
+__attribute__((weak)) tid_t kthread_create(kthread_fn_t fn, void *arg) {
+    (void)fn;
+    (void)arg;
+    panic("kthread_create: not implemented");
+}
+
+__attribute__((weak)) int kthread_join(tid_t tid, int *retval) {
+    (void)tid;
+    (void)retval;
+    panic("kthread_join: not implemented");
+}
+
+__attribute__((weak)) void kthread_exit(int retval) {
+    (void)retval;
+    panic("kthread_exit: not implemented");
 }
 
 /* Overridden in HW5 to handle user-mode system calls (svc #0). */

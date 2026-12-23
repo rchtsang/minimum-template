@@ -1,0 +1,14 @@
+# Console reader blocks on a wait queue until late UART0 input arrives.
+image = "../../build/tests/hw3/console-block/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[[inputs]]
+at_tick = 150000
+uart = 0
+data = "k"
+
+[assert]
+uart0_contains = "W\nRk\n"
+uart0_not_contains = ["panic"]
+trace_values = [0x20000304]
