@@ -1,8 +1,8 @@
-/* Packaged System ROM module-table parser [supplied]. See <kernel/vm.h>. */
+/* Packaged System ROM user-module parser [supplied]. See <kernel/module.h>. */
 #include <stddef.h>
 #include <stdint.h>
 
-#include <kernel/vm.h>
+#include <kernel/module.h>
 #include <platform/boot.h>
 #include <platform/memmap.h>
 #include <util/string.h>

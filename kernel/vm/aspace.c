@@ -19,6 +19,7 @@
 
 #include <kernel/frame.h>
 #include <kernel/irq.h>
+#include <kernel/module.h>
 #include <kernel/panic.h>
 #include <kernel/vm.h>
 #include <platform/memmap.h>

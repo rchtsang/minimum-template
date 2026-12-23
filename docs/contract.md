@@ -356,8 +356,9 @@ loops reaping children. Add `run NAME ARGS...`, which spawns `NAME` with
 
 - `<kernel/frame.h>` (`lib/frame.c`): `frame_alloc`, `frame_free`,
   `frame_free_count`, `kmalloc`, `kfree`.
-- `<kernel/vm.h>` helpers: `pte_*` (`lib/pte.c`) and `module_*`
-  (`lib/module.c`).
+- `<kernel/vm.h>` helpers: `pte_*` (`lib/pte.c`).
+- `<kernel/module.h>` (`lib/module.c`): packaged System ROM user-module
+  lookup (`module_find`, `module_segment`, `module_rom_ptr`).
 - Standalone user ELF runtime: `user/linker/user.ld`, `user/lib/crt0.S`,
   `user/lib/svc.S`, `#ifdef MINIMUM_USER_MODULE` wrappers in `user/lib/`, and
   `Makefile` packaging of `user/prog/*.c` as `[[modules]]` in `build/image.toml`.

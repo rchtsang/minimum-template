@@ -1,5 +1,5 @@
 /*
- * Virtual address spaces, page tables, and packaged user modules.
+ * Virtual address spaces and page tables.
  * Since HW5; demand paging hooks arrive in HW6.
  *
  * TWO-LEVEL PAGE TABLE LAYOUT (minemu MMU)
@@ -27,7 +27,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <platform/boot.h>
 #include <platform/mmu.h>
 
 /* User virtual address space layout (entire lower half 0x00000000..0x7fffffff). */
@@ -100,11 +99,5 @@ bool pte_present(uint32_t pte);
 uint32_t pte_frame(uint32_t pte);
 unsigned pte_access(uint32_t pte);
 bool pte_is_user(uint32_t pte);
-
-/* [supplied HW5 in lib/module.c] Packaged System ROM module-table lookup. */
-const struct module_record *module_find(const char *name);
-const struct module_segment *module_segment(const struct module_record *mod,
-                                            uint32_t index);
-const void *module_rom_ptr(uint32_t rom_offset);
 
 #endif

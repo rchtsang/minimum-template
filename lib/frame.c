@@ -2,11 +2,14 @@
  * Physical frame allocator and kernel heap [supplied]. See <kernel/frame.h>.
  *
  * Frame allocator: O(1) lazy initialization using a bump pointer over
- * [kva_to_pa(kstack_region_end()), RAM_BASE + RAM_SIZE) plus an intrusive free
- * list for returned frames. Every frame_alloc() returns a zeroed 4 KiB frame.
+ * [kva_to_pa(kstack_region_end()), RAM_BASE + RAM_SIZE) plus an intrusive LIFO
+ * free list for returned frames. LIFO order mirrors real OS per-CPU page lists
+ * (e.g. Linux), where recently freed DRAM frames stay warm in CPU caches.
+ * Every frame_alloc() returns a zeroed 4 KiB frame.
  *
- * Kernel heap (kmalloc/kfree): simple first-fit block list backed by
- * frame_alloc(), with immediate coalescing on kfree().
+ * Kernel heap (kmalloc/kfree): next-fit block allocator backed by
+ * frame_alloc(), with forward coalescing on kfree(). Using a roving pointer
+ * (`heap_rover`) avoids accumulating small fragments at the head of the list.
  */
 #include <stdbool.h>
 #include <stddef.h>
@@ -20,7 +23,7 @@
 #include <platform/memory.h>
 #include <util/string.h>
 
-/* ---- physical frame pool ---- */
+/* ---- physical frame pool (LIFO freelist + lazy bump) ---- */
 
 struct free_frame {
     struct free_frame *next;
@@ -95,7 +98,7 @@ size_t frame_free_count(void) {
     return total;
 }
 
-/* ---- kernel heap (kmalloc / kfree) ---- */
+/* ---- kernel heap (next-fit kmalloc / kfree) ---- */
 
 #define KMALLOC_MAGIC UINT32_C(0x4b4d414c)
 #define KMALLOC_ALIGN 8u
@@ -108,9 +111,14 @@ struct heap_block {
 };
 
 static struct heap_block *heap_head;
+static struct heap_block *heap_rover;
 
 static size_t align_up(size_t n) {
     return (n + KMALLOC_ALIGN - 1u) & ~(KMALLOC_ALIGN - 1u);
+}
+
+static struct heap_block *heap_next_wrap(struct heap_block *blk) {
+    return blk->next != NULL ? blk->next : heap_head;
 }
 
 void *kmalloc(size_t size) {
@@ -123,28 +131,34 @@ void *kmalloc(size_t size) {
     }
 
     uint32_t state = irq_save();
-    struct heap_block *cur = heap_head;
-    while (cur != NULL) {
-        if (cur->free && cur->size >= size) {
-            if (cur->size >= size + sizeof(struct heap_block) + KMALLOC_ALIGN) {
-                struct heap_block *split =
-                    (struct heap_block *)((char *)(cur + 1) + size);
-                split->magic = KMALLOC_MAGIC;
-                split->size = (uint32_t)(cur->size - size - sizeof(struct heap_block));
-                split->free = true;
-                split->next = cur->next;
-                cur->size = (uint32_t)size;
-                cur->next = split;
+    if (heap_head != NULL) {
+        struct heap_block *start = heap_rover != NULL ? heap_rover : heap_head;
+        struct heap_block *cur = start;
+        do {
+            if (cur->free && cur->size >= size) {
+                if (cur->size >= size + sizeof(struct heap_block) + KMALLOC_ALIGN) {
+                    struct heap_block *split =
+                        (struct heap_block *)((char *)(cur + 1) + size);
+                    split->magic = KMALLOC_MAGIC;
+                    split->size = (uint32_t)(cur->size - size - sizeof(struct heap_block));
+                    split->free = true;
+                    split->next = cur->next;
+                    cur->size = (uint32_t)size;
+                    cur->next = split;
+                    heap_rover = split;
+                } else {
+                    heap_rover = heap_next_wrap(cur);
+                }
+                cur->free = false;
+                irq_restore(state);
+                return cur + 1;
             }
-            cur->free = false;
-            irq_restore(state);
-            return cur + 1;
-        }
-        cur = cur->next;
+            cur = heap_next_wrap(cur);
+        } while (cur != start);
     }
     irq_restore(state);
 
-    /* Grow heap by one 4 KiB frame. */
+    /* Grow heap by one 4 KiB frame and point the rover at the new block. */
     void *page = frame_alloc();
     if (page == NULL) {
         return NULL;
@@ -157,6 +171,7 @@ void *kmalloc(size_t size) {
     state = irq_save();
     blk->next = heap_head;
     heap_head = blk;
+    heap_rover = blk;
     irq_restore(state);
 
     return kmalloc(size);
@@ -175,6 +190,9 @@ void kfree(void *ptr) {
     /* Coalesce with the next block if physically adjacent in the same frame. */
     while (blk->next != NULL && blk->next->free &&
            (char *)(blk + 1) + blk->size == (char *)blk->next) {
+        if (heap_rover == blk->next) {
+            heap_rover = blk;
+        }
         blk->size += (uint32_t)(sizeof(struct heap_block) + blk->next->size);
         blk->next = blk->next->next;
     }
