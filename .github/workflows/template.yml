@@ -13,12 +13,13 @@ jobs:
     container: debian:trixie-slim
     steps:
       - name: Install the ARM toolchain
-        run: apt-get update && apt-get install --yes --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi make git ca-certificates
+        run: apt-get update && apt-get install --yes --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi make git python3 ca-certificates
       - uses: actions/checkout@v4
-      - name: Build the kernel and check the Boot ROM
+      - name: Build the kernel, check the Boot ROM, and verify doctests
         run: |
           make
           make -C bootloader check
+          make doctest
 
   ownership:
     # hwN must only add files under student-owned paths relative to hw(N-1).

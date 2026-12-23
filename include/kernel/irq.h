@@ -4,9 +4,12 @@
  * Typical critical section protecting data shared with an IRQ handler (or,
  * from HW3, with preemptive context switches):
  *
- *     uint32_t state = irq_save();
- *     // ... inspect/update shared state with IRQs masked ...
- *     irq_restore(state);   // restores prior mask state; safe to nest
+ * ```c body
+ * static volatile uint32_t shared_count = 0;
+ * uint32_t state = irq_save();
+ * shared_count = shared_count + 1;
+ * irq_restore(state);   // restores prior mask state; safe to nest
+ * ```
  */
 #ifndef KERNEL_IRQ_H
 #define KERNEL_IRQ_H
@@ -20,11 +23,21 @@
  * SVC kernel stack and runs this function in SVC mode with IRQs masked.
  *
  * Loop until INTC->claim returns IRQ_NONE:
- *   1. uint32_t src = INTC->claim; if (src == IRQ_NONE) return;
- *   2. Dispatch to the driver for `src` (e.g. console_irq() for IRQ_UART0;
- *      timer_ack() + sched_tick() for IRQ_SYSTICK from HW3) so the peripheral
- *      clears its level-triggered interrupt line.
- *   3. Write `INTC->eoi = src;` to acknowledge the controller.
+ *
+ * ```c body
+ * #include <kernel/console.h>
+ * #include <platform/intc.h>
+ * for (;;) {
+ *     uint32_t src = INTC->claim;
+ *     if (src == IRQ_NONE) {
+ *         return;
+ *     }
+ *     if (src == IRQ_UART0) {
+ *         console_irq();
+ *     }
+ *     INTC->eoi = src;
+ * }
+ * ```
  */
 void irq_handler(void);
 
