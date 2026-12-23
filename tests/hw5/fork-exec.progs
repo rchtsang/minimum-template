@@ -1,0 +1,2 @@
+tests/hw5/progs/fork_exec.c
+tests/hw5/progs/echo_args.c

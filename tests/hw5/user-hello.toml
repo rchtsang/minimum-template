@@ -1,0 +1,12 @@
+# Shell test: msh and hello run as packaged standalone user-mode ELF modules.
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[[inputs]]
+after_uart0 = "msh> "
+text = "run hello\n"
+
+[assert]
+uart0_contains = ["msh> ", "hello, world\n"]
+uart0_not_contains = ["panic", "exit status", "no such program"]

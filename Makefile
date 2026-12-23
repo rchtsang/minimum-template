@@ -1,15 +1,16 @@
 # minimum build [supplied]. Student code lives in kernel/ and user/prog/;
-# nothing here needs editing. Every .c and .S under them is compiled
-# automatically. Until HW5, programs (user/prog/ and user/lib/) are linked
-# into the kernel image.
+# nothing here needs editing. Every .c and .S under kernel/ is compiled into
+# kernel.elf, and from HW5 every .c under user/prog/ is compiled as a
+# standalone user-mode ELF packaged into build/minimum.img as a System ROM
+# module.
 #
-#   make                  build build/kernel.elf
+#   make                  build build/kernel.elf and user ELFs
 #   make image            package build/minimum.img
 #   make run              boot it in the minemu TUI
-#   make test TEST=hw1/echo   run one public test
-#   make test-all HW=hw1      run every test for a homework
-#   make doctest              compile-check C docstring examples in headers/docs
-#   make doctest-run          compile-check and execute runnable doctests in minemu
+#   make test TEST=hw5/as-unit  run one public test
+#   make test-all HW=hw5        run every test for a homework
+#   make doctest                compile-check C docstring examples in headers/docs
+#   make doctest-run            compile-check and execute runnable doctests in minemu
 #   make clean
 
 ARM_PREFIX ?= arm-none-eabi-
@@ -17,14 +18,25 @@ CC := $(ARM_PREFIX)gcc
 MINEMU ?= minemu
 
 BUILD ?= build
-# A test build swaps in its own selftest() definition.
+# A test build swaps in its own selftest() definition and optional user modules.
 SELFTEST ?= lib/selftest.c
+EXTRA_USER_PROGS ?=
 
-SOURCES := $(sort $(shell find platform kernel user -name '*.c' -o -name '*.S') \
+KERNEL_SOURCES := $(sort \
+	$(shell find platform kernel -name '*.c' -o -name '*.S') \
 	$(filter-out lib/selftest.c,$(shell find lib -name '*.c' -o -name '*.S')) \
+	user/lib/syscalls.c user/lib/pthread.c \
 	$(SELFTEST))
-OBJECTS := $(patsubst %,$(BUILD)/obj/%.o,$(SOURCES))
-DEPENDENCIES := $(OBJECTS:.o=.d)
+KERNEL_OBJECTS := $(patsubst %,$(BUILD)/obj/%.o,$(KERNEL_SOURCES))
+
+USER_RUNTIME_SOURCES := user/lib/crt0.S user/lib/svc.S \
+	user/lib/syscalls.c user/lib/pthread.c lib/util/string.c
+USER_RUNTIME_OBJECTS := $(patsubst %,$(BUILD)/user/obj/%.o,$(USER_RUNTIME_SOURCES))
+USER_PROG_SOURCES := $(sort $(shell find user/prog -name '*.c') $(EXTRA_USER_PROGS))
+USER_PROG_OBJECTS := $(patsubst %,$(BUILD)/user/obj/%.o,$(USER_PROG_SOURCES))
+USER_ELFS := $(foreach src,$(USER_PROG_SOURCES),$(BUILD)/user/$(basename $(notdir $(src))).elf)
+
+DEPENDENCIES := $(KERNEL_OBJECTS:.o=.d) $(USER_RUNTIME_OBJECTS:.o=.d) $(USER_PROG_OBJECTS:.o=.d)
 ELF := $(BUILD)/kernel.elf
 IMAGE := $(BUILD)/minimum.img
 BOOT_ROM := bootloader/bootloader.bin
@@ -36,17 +48,20 @@ CFLAGS := $(ARCH_FLAGS) -std=c11 -ffreestanding -fno-builtin -fno-stack-protecto
 ASFLAGS := $(ARCH_FLAGS) -ffreestanding -MMD -MP
 LDFLAGS := $(ARCH_FLAGS) -nostdlib -Wl,-T,platform/kernel.ld -Wl,--gc-sections \
 	-Wl,-u,_start -Wl,-u,vectors -Wl,-Map,$(BUILD)/kernel.map
+USER_CPPFLAGS := $(CPPFLAGS) -DMINIMUM_USER_MODULE
+USER_LDFLAGS := $(ARCH_FLAGS) -nostdlib -Wl,-T,user/linker/user.ld -Wl,--gc-sections \
+	-Wl,-u,_start
 LIBGCC := $(shell $(CC) $(ARCH_FLAGS) -print-libgcc-file-name)
 
 .PHONY: all image run test test-all doctest doctest-run clean
 
-all: $(ELF)
+all: $(ELF) $(USER_ELFS)
 
 image: $(IMAGE)
 
-$(ELF): $(OBJECTS) platform/kernel.ld
+$(ELF): $(KERNEL_OBJECTS) platform/kernel.ld
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) $(OBJECTS) $(LIBGCC) -o $@
+	$(CC) $(LDFLAGS) $(KERNEL_OBJECTS) $(LIBGCC) -o $@
 
 $(BUILD)/obj/%.c.o: %.c
 	@mkdir -p $(dir $@)
@@ -56,24 +71,44 @@ $(BUILD)/obj/%.S.o: %.S
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/image.toml:
+$(BUILD)/user/obj/%.c.o: %.c
 	@mkdir -p $(dir $@)
-	printf 'kernel = "kernel.elf"\n' > $@
+	$(CC) $(USER_CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-$(IMAGE): $(ELF) $(BUILD)/image.toml
+$(BUILD)/user/obj/%.S.o: %.S
+	@mkdir -p $(dir $@)
+	$(CC) $(USER_CPPFLAGS) $(ASFLAGS) -c $< -o $@
+
+define USER_PROG_RULE
+$(BUILD)/user/$(basename $(notdir $(1))).elf: $(BUILD)/user/obj/$(1).o $(USER_RUNTIME_OBJECTS) user/linker/user.ld
+	@mkdir -p $$(dir $$@)
+	$(CC) $(USER_LDFLAGS) $$< $(USER_RUNTIME_OBJECTS) $(LIBGCC) -o $$@
+endef
+$(foreach src,$(USER_PROG_SOURCES),$(eval $(call USER_PROG_RULE,$(src))))
+
+$(IMAGE): $(ELF) $(USER_ELFS)
+	@mkdir -p $(dir $@)
+	@{ \
+	  printf 'kernel = "kernel.elf"\n'; \
+	  for elf in $(USER_ELFS); do \
+	    name=$${elf##*/}; name=$${name%.elf}; \
+	    printf '\n[[modules]]\nname = "%s"\nelf = "user/%s.elf"\n' "$$name" "$$name"; \
+	  done; \
+	} > $(BUILD)/image.toml
 	$(MINEMU) image $(BUILD)/image.toml --output $@
 
 run: $(IMAGE)
 	$(MINEMU) run $(IMAGE) --boot-rom $(BOOT_ROM)
 
-# A test NAME under tests/HW/ is NAME.toml, plus NAME.c when it is a selftest.
-# Selftest images are built separately, under build/tests/HW/NAME/.
+# A test NAME under tests/HW/ is NAME.toml, plus NAME.c when it is a selftest
+# and optional NAME.progs listing extra user module sources (from HW5).
 test:
 	@test -n "$(TEST)" || { echo "usage: make test TEST=hw1/NAME" >&2; exit 2; }
-	@if [ -f tests/$(TEST).c ]; then \
-	  $(MAKE) --no-print-directory BUILD=build/tests/$(TEST) SELFTEST=tests/$(TEST).c image; \
+	@progs=""; if [ -f tests/$(TEST).progs ]; then progs="$$(tr '\n' ' ' < tests/$(TEST).progs)"; fi; \
+	if [ -f tests/$(TEST).c ]; then \
+	  $(MAKE) --no-print-directory BUILD=build/tests/$(TEST) SELFTEST=tests/$(TEST).c EXTRA_USER_PROGS="$$progs" image; \
 	else \
-	  $(MAKE) --no-print-directory image; \
+	  $(MAKE) --no-print-directory EXTRA_USER_PROGS="$$progs" image; \
 	fi
 	$(MINEMU) test tests/$(TEST).toml
 

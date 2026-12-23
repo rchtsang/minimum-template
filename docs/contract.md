@@ -317,3 +317,55 @@ loops reaping children. Add `run NAME ARGS...`, which spawns `NAME` with
 - `pthread_join(tid, &retval)` joins only sibling pthreads in the same process
   (`-EDEADLK` for self, `-EINVAL` for non-pthread or different process,
   `-ESRCH` if absent). `pthread_self()` returns the calling task's `tid`.
+
+## HW5: virtual memory and user mode
+
+**Interfaces you implement:**
+
+- `<kernel/vm.h>` (guided fill-in-the-blank skeleton in `kernel/vm/aspace.c`):
+  `as_create`, `as_destroy`, `as_get`, `as_put`, `as_walk`, `as_map`,
+  `as_unmap`, `as_activate`, `as_clone`, `as_load_program`.
+- `<kernel/uaccess.h>` (`kernel/uaccess.c`): upgrade `copy_from_user`,
+  `copy_to_user`, and `copy_string_from_user` to walk the current process's
+  user address space, enforce `va < USER_LIMIT`, `PTE_USER`, and read/write
+  permissions across every touched page, and return `-EFAULT` on invalid
+  addresses (falling back to plain copies when `mm == NULL`, e.g., kernel
+  tasks and HW2–HW4 inline selftests).
+- `<platform/trap.h>`: override `svc_handler(struct trap_frame *tf)` (enable
+  IRQs so blocking syscalls work, dispatch `syscall_dispatch(tf->r[7],
+  tf->r[0], tf->r[1], tf->r[2], tf->r[3])`, store the return value in
+  `tf->r[0]`) and `abort_handler(struct trap_frame *tf)` (if the fault came
+  from User mode, terminate the faulting process with
+  `W_TERMSIGCODE(SIGSEGV)` rather than panicking; kernel-mode aborts still
+  call `platform_exception(tf)`).
+- `<kernel/task.h>` & `<kernel/syscall.h>`:
+  - Switch `TTBR0` via `as_activate()` when switching into a task whose user
+    address space differs from the currently active one; always switch away
+    from an address space (`as_activate(NULL)`) before `as_put()` can destroy
+    it.
+  - `task_spawn`: check `module_find(name)` first to launch a standalone
+    user-mode ELF process (`as_create`, `as_load_program`, copy `argc`/`argv`
+    onto the user stack, enter User mode via `trap_return` with `CPSR = 0x10`);
+    fall back to `program_find(name)` when no packaged module exists.
+  - Add `SYS_FORK` (`fork()`) and `SYS_EXECV` (`execv(name, argv)`).
+  - Allocate a dedicated user stack slot (`THREAD_STACK_STRIDE` below
+    `USER_STACK_TOP`) per sibling pthread in `task_pthread_create()`, and free
+    that slot's pages in `task_pthread_exit()`.
+
+**Supplied:**
+
+- `<kernel/frame.h>` (`lib/frame.c`): `frame_alloc`, `frame_free`,
+  `frame_free_count`, `kmalloc`, `kfree`.
+- `<kernel/vm.h>` helpers: `pte_*` (`lib/pte.c`) and `module_*`
+  (`lib/module.c`).
+- Standalone user ELF runtime: `user/linker/user.ld`, `user/lib/crt0.S`,
+  `user/lib/svc.S`, `#ifdef MINIMUM_USER_MODULE` wrappers in `user/lib/`, and
+  `Makefile` packaging of `user/prog/*.c` as `[[modules]]` in `build/image.toml`.
+
+**System calls (new in HW5):**
+
+| Call | Requirement |
+|---|---|
+| `fork()` | Clones the calling user process (`as_clone`, `fd_table_clone`, duplicated user `trap_frame`), returning the child's pid to the parent and `0` to the child. Returns `-EINVAL` if called from a kernel task or a multi-threaded process (`mm->refs > 1`), `-EAGAIN` if the task table is full, `-ENOMEM` on OOM. |
+| `execv(name, argv)` | Replaces the calling user process's address space with packaged module `name` and new `argv` (preserving `pid` and open fds). Does not return on success. Returns `-ENOENT` if `name` is not found, `-EFAULT` on invalid pointers, `-EINVAL` if called from a multi-threaded process, `-ENOMEM` on OOM — leaving the caller intact on error. |
+

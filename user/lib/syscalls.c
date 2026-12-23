@@ -1,19 +1,28 @@
 /*
  * Program-side system call wrappers [supplied].
  *
- * Until HW5, programs are linked into the kernel and these call the kernel's
- * dispatcher directly. From HW5 they become `svc #0` stubs; program code does
- * not change.
+ * Standalone user ELF modules (compiled with -DMINIMUM_USER_MODULE from HW5)
+ * trap into the kernel via `svc #0` through __syscall4(). Inline kernel
+ * selftests (HW2-HW4 tests compiled into kernel.elf) call syscall_dispatch()
+ * directly. Program source code is identical in both builds.
  */
-#include <kernel/panic.h>
-#include <kernel/syscall.h>
 #include <semaphore.h>
 #include <spawn.h>
 #include <sys/wait.h>
+#include <uapi/errno.h>
+#include <uapi/syscall.h>
 #include <unistd.h>
 
+#ifdef MINIMUM_USER_MODULE
+extern long __syscall4(long number, long a0, long a1, long a2, long a3);
+#define CALL(number, a0, a1, a2, a3) \
+    __syscall4((number), (long)(a0), (long)(a1), (long)(a2), (long)(a3))
+#else
+#include <kernel/panic.h>
+#include <kernel/syscall.h>
 #define CALL(number, a0, a1, a2, a3) \
     syscall_dispatch((number), (long)(a0), (long)(a1), (long)(a2), (long)(a3))
+#endif
 
 ssize_t write(int fd, const void *buf, size_t len) {
     return CALL(SYS_WRITE, fd, buf, len, 0);
@@ -27,9 +36,22 @@ pid_t spawn(const char *name, char *const argv[]) {
     return (pid_t)CALL(SYS_SPAWN, name, argv, 0, 0);
 }
 
+pid_t fork(void) {
+    return (pid_t)CALL(SYS_FORK, 0, 0, 0, 0);
+}
+
+int execv(const char *name, char *const argv[]) {
+    return (int)CALL(SYS_EXECV, name, argv, 0, 0);
+}
+
 void exit(int status) {
     CALL(SYS_EXIT, status, 0, 0, 0);
+#ifdef MINIMUM_USER_MODULE
+    for (;;) {
+    }
+#else
     panic("exit: SYS_EXIT returned");
+#endif
 }
 
 void _exit(int status) {

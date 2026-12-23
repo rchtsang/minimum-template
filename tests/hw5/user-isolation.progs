@@ -1,0 +1,3 @@
+tests/hw5/progs/user_isolation.c
+tests/hw5/progs/fault_null.c
+tests/hw5/progs/fault_kern.c

@@ -1,0 +1,8 @@
+# Selftest: syscalls reject kernel, MMIO, NULL, and read-only pointers with -EFAULT.
+image = "../../build/tests/hw5/uaccess-fault/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000504]
