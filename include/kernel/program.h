@@ -3,10 +3,19 @@
  *
  * Programs live in user/prog/ (and test files) and may include only the
  * program API (user/include/) and <util/string.h>. Each program registers
- * itself at link time with:
+ * itself at link time with PROGRAM(name, main):
  *
- *     static int hello_main(int argc, char *argv[]) { ... }
- *     PROGRAM(hello, hello_main);
+ * ```c
+ * #include <unistd.h>
+ *
+ * static int hello_main(int argc, char *argv[]) {
+ *     (void)argc;
+ *     (void)argv;
+ *     write(1, "hello\n", 6);
+ *     return 0;
+ * }
+ * PROGRAM(hello, hello_main);
+ * ```
  *
  * HW2-HW4: the linker collects all PROGRAM() entries into the `programs`
  * section, and task_spawn() looks them up with program_find(name).
