@@ -53,6 +53,7 @@
 #include <kernel/frame.h>
 #include <kernel/irq.h>
 #include <kernel/panic.h>
+#include <kernel/pthread.h>
 #include <kernel/swap.h>
 #include <kernel/vm.h>
 #include <platform/memory.h>
