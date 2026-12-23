@@ -7,17 +7,28 @@
  * To wait until a condition becomes true without losing wakeups to an IRQ or
  * another task, always check the condition in a loop with IRQs masked:
  *
+ * ```c
+ * #include <kernel/irq.h>
+ *
+ * static struct waitq ready_wq;
+ * static volatile int item_ready = 0;
+ *
+ * static void wait_for_item(void) {
  *     uint32_t state = irq_save();
- *     while (!condition_is_ready()) {
- *         sched_block(&my_waitq);   // unlocks CPU while blocked; returns masked
+ *     while (!item_ready) {
+ *         sched_block(&ready_wq);   // switches away; returns with IRQs masked
  *     }
- *     consume_resource();
+ *     item_ready = 0;
  *     irq_restore(state);
+ * }
  *
- * The producer (thread or IRQ handler) updates state and wakes waiter(s):
- *
- *     produce_resource();
- *     sched_wake_one(&my_waitq);    // or sched_wake_all(&my_waitq)
+ * static void produce_item(void) {
+ *     uint32_t state = irq_save();
+ *     item_ready = 1;
+ *     sched_wake_one(&ready_wq);    // or sched_wake_all(&ready_wq)
+ *     irq_restore(state);
+ * }
+ * ```
  */
 #ifndef KERNEL_SCHED_H
 #define KERNEL_SCHED_H

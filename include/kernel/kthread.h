@@ -9,11 +9,19 @@
  *
  * Typical usage (e.g., in kernel subsystems or selftests):
  *
- *     static int worker(void *arg) { ... return 42; }
+ * ```c run
+ * static int worker(void *arg) {
+ *     return (int)(uintptr_t)arg + 1;
+ * }
  *
- *     tid_t tid = kthread_create(worker, ctx);
+ * static void example(void) {
+ *     tid_t tid = kthread_create(worker, (void *)41);
  *     int status = 0;
- *     kthread_join(tid, &status);   // blocks until worker exits; status == 42
+ *     TEST_REQUIRE(tid > 1, 1);
+ *     TEST_REQUIRE(kthread_join(tid, &status) == 0, 2);
+ *     TEST_REQUIRE(status == 42, 3);
+ * }
+ * ```
  */
 #ifndef KERNEL_KTHREAD_H
 #define KERNEL_KTHREAD_H
