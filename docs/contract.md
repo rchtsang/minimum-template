@@ -11,16 +11,16 @@ earlier section changes.
 | `kernel/` | **you** | Your kernel. Add any files and subdirectories. |
 | `bootloader/` | supplied | Boot ROM (`bootloader.bin`) |
 | `platform/` | supplied | Startup, exception vectors, linker script, block driver, `panic` |
-| `lib/` | supplied | Support code (`util/`), default `selftest()` |
+| `lib/` | supplied | Support code (`util/`), default `selftest()`, weak hook stubs (`stubs.c`) |
 | `include/` | supplied | Every interface header, grouped by role (below) |
 | `tests/` | supplied | Public tests |
 | `Makefile`, `docs/` | supplied | |
 
-New homework material arrives by `git pull upstream hwN`. Those updates only
-ever **add** files under `kernel/` (starter skeletons) and never change a file
-that already exists there, so they merge without conflicts as long as you
-leave the supplied paths alone. If you need different behavior from a
-supplied file, ask; don't edit it.
+New homework material arrives by `git pull upstream hwN`. Those updates never
+change a file that already exists under `kernel/` (and weak default stubs live
+in `lib/stubs.c` rather than `kernel/`), so they merge without conflicts as
+long as you leave the supplied paths alone. If you need different behavior from
+a supplied file, ask; don't edit it.
 
 Headers are included by their layer:
 
@@ -60,9 +60,12 @@ define them as panicking stubs):
 `selftest()`, then start the shell. `selftest()` does nothing in a normal
 build; a test build replaces it with a test (see below).
 
-Any other exception (undefined instruction, SVC, abort) is reported on the
-console as `panic: unexpected ...` and halts. So does `panic()`, which also
-writes TRACE value `0xdead0000`.
+Any other exception (undefined instruction, SVC, abort) saves a
+`struct trap_frame` (`<platform/trap.h>`) on the current SVC kernel stack and
+by default is reported on the console as `panic: unexpected ...` and halts. So
+does `panic()`, which also writes TRACE value `0xdead0000`. Later homeworks
+override the weak `svc_handler`, `abort_handler`, and `sched_preempt_pending`
+hooks.
 
 ## Tests
 

@@ -6,12 +6,13 @@ the machine and calls into it.
 
 ## Setup
 
-1. Fork this repository (keep your fork private) and clone your fork.
-2. Track the template so you can pull each new homework:
+1. Fork this repository (keep your fork private) and clone your fork. The
+   default branch starts at HW1.
+2. Track the template so you can pull each subsequent homework (`hw2`, `hw3`,
+   ...):
 
    ```sh
    git remote add upstream https://github.com/rchtsang/minimum-template.git
-   git pull upstream hw1
    ```
 
 3. Use the course container, which has `minemu` 0.2.5 or later, the
@@ -41,6 +42,6 @@ make clean
 git pull upstream hwN
 ```
 
-Homework updates only add files under `kernel/` and never change files you
-already have there, so this merges cleanly as long as you don't edit supplied
-files (anything outside `kernel/`).
+Homework updates never modify files you already own under `kernel/` (and
+supplied weak stubs live in `lib/stubs.c`), so this merges cleanly as long as
+you don't edit supplied files (anything outside `kernel/`).

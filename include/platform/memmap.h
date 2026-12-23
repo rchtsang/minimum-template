@@ -19,6 +19,9 @@
 #define SYSTEM_ROM_VBASE UINT32_C(0xc8000000)   /* SYSTEM_ROM_BASE..+SYSTEM_ROM_SIZE (RO, NX) */
 #define MMIO_VBASE UINT32_C(0xf0000000)         /* MMIO_BASE..+64 KiB (RW, NX) */
 
+/* Physical address of the bootstrap page directory (copied by HW5 as_create). */
+#define BOOT_PAGE_DIR_PADDR UINT32_C(0x40010000)
+
 #define MMIO_READ32(address) (*(volatile const uint32_t *)(uintptr_t)(address))
 #define MMIO_WRITE32(address, value) \
     (*(volatile uint32_t *)(uintptr_t)(address) = (uint32_t)(value))

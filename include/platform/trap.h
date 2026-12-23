@@ -30,5 +30,21 @@ _Static_assert(offsetof(struct trap_frame, exception_id) == 60, "trap-frame id o
 _Static_assert(offsetof(struct trap_frame, fault_pc) == 64, "trap-frame pc offset");
 _Static_assert(offsetof(struct trap_frame, user_sp) == 76, "trap-frame user sp offset");
 
+/* [supplied] Reports an unexpected exception on UART0 and halts. */
+void platform_exception(const struct trap_frame *frame) __attribute__((noreturn));
+
+/*
+ * [supplied] Restores registers (including banked user SP/LR) and returns from
+ * an exception (or enters user mode for the first time) via rfeia from `frame`.
+ */
+void trap_return(struct trap_frame *frame) __attribute__((noreturn));
+
+/*
+ * [student from HW5/HW6; weak defaults panic via platform_exception()]
+ * Called on the faulting task's SVC kernel stack with IRQs masked. Returning
+ * resumes the trapped context through trap_return().
+ */
+void svc_handler(struct trap_frame *frame);
+void abort_handler(struct trap_frame *frame);
 
 #endif
