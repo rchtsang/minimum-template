@@ -124,11 +124,16 @@ and `irq_handler`.
 
 **Interfaces you implement:**
 
-- `<kernel/syscall.h>`: `syscall_dispatch` and the `copy_*_user` helpers.
+- `<kernel/syscall.h>`: `syscall_dispatch` (fixed 4-word register convention
+  matching ARM `svc #0` from HW5).
+- `<kernel/uaccess.h>`: dedicated user-memory copy module (`copy_from_user`,
+  `copy_to_user`, `copy_string_from_user`), kept separate from `syscall.c` so
+  HW5 only upgrades `uaccess.c` for page-table validation.
 - `<kernel/task.h>`: `task_init`, `task_spawn`, `task_exit`, `task_waitpid`,
   `task_current_pid`.
 - `<kernel/sched.h>`: `sched_yield`.
-- The HW1 `console_getc()` must now yield to other ready tasks while it waits.
+- The HW1 `console_getc()` / `console_read()` must now yield to other ready
+  tasks while waiting.
 
 **Supplied:**
 

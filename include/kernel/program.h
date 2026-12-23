@@ -1,15 +1,21 @@
 /*
- * Programs: named entry points started by spawn(). Since HW2.
+ * Program registry: named entry points started by spawn(). Since HW2.
  *
- * Programs live in user/prog/ (and in test files) and use only the program
- * API in user/include/. Each one registers itself with PROGRAM(name, main).
- * HW2-HW4: programs are linked into the kernel and run as kernel-mode
- * processes. HW5+: the same source is packaged as a user module instead.
+ * Programs live in user/prog/ (and test files) and may include only the
+ * program API (user/include/) and <util/string.h>. Each program registers
+ * itself at link time with:
+ *
+ *     static int hello_main(int argc, char *argv[]) { ... }
+ *     PROGRAM(hello, hello_main);
+ *
+ * HW2-HW4: the linker collects all PROGRAM() entries into the `programs`
+ * section, and task_spawn() looks them up with program_find(name).
+ * HW5+: each program is packaged as a standalone user ELF module instead.
  */
 #ifndef KERNEL_PROGRAM_H
 #define KERNEL_PROGRAM_H
 
-/* argv[0] is the program name; argv[argc] is NULL. The return value is the exit status. */
+/* argv[0] is the program name; argv[argc] is NULL. Return value is exit status. */
 typedef int (*program_main_t)(int argc, char *argv[]);
 
 struct program {
@@ -17,12 +23,12 @@ struct program {
     program_main_t main;
 };
 
-/* Registers `entry` as the program `prog_name` (an identifier, used as a string). */
+/* Registers `entry` under string name `#prog_name` in the `programs` section. */
 #define PROGRAM(prog_name, entry) \
     static const struct program program_entry_##prog_name \
         __attribute__((used, section("programs"))) = { #prog_name, entry }
 
-/* [supplied] Looks a registered program up by name; NULL if absent. */
+/* [supplied] Looks up a registered program by name; returns NULL if absent. */
 const struct program *program_find(const char *name);
 
 #endif

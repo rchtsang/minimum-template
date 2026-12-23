@@ -8,6 +8,7 @@
 #include <kernel/main.h>
 #include <kernel/panic.h>
 #include <kernel/syscall.h>
+#include <kernel/uaccess.h>
 #include <platform/trap.h>
 
 __attribute__((weak)) void kernel_main(const struct boot_info *boot_info) {
@@ -28,6 +29,29 @@ __attribute__((weak)) long syscall_dispatch(long number, long a0, long a1,
     (void)a2;
     (void)a3;
     panic("syscall_dispatch: not implemented");
+}
+
+/* Overridden in HW2 (plain copy) and HW5 (validated user-VA copy). */
+__attribute__((weak)) int copy_from_user(void *dst, const void *user_src, size_t len) {
+    (void)dst;
+    (void)user_src;
+    (void)len;
+    panic("copy_from_user: not implemented");
+}
+
+__attribute__((weak)) int copy_to_user(void *user_dst, const void *src, size_t len) {
+    (void)user_dst;
+    (void)src;
+    (void)len;
+    panic("copy_to_user: not implemented");
+}
+
+__attribute__((weak)) int copy_string_from_user(char *dst, const char *user_src,
+                                                size_t max) {
+    (void)dst;
+    (void)user_src;
+    (void)max;
+    panic("copy_string_from_user: not implemented");
 }
 
 /* Overridden in HW3 to trigger preemptive rescheduling on IRQ return. */
