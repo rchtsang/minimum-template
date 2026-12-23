@@ -45,6 +45,9 @@ Headers are included by their layer:
   costs about 25,000 instructions.
 - `make test TEST=hw1/echo` runs one public test; `make test-all HW=hw1` runs
   them all.
+- `make doctest` compile-checks the fenced C examples inside `include/` and
+  `docs/`; `make doctest-run` also executes runnable (` ```c run `) header
+  examples in `minemu` against your kernel.
 
 ## Boot and hooks
 
