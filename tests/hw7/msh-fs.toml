@@ -1,0 +1,25 @@
+# Shell test: user-mode msh filesystem commands (mkdir, cd, pwd, write, ls, cat, rm, rmdir).
+image = "../../build/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+block0_media = "../../build/fs.img"
+block1_media = "../../build/swap.img"
+max_ticks = 2000000
+
+[[inputs]]
+at_tick = 0
+uart = 0
+data = "mkdir docs\ncd docs\npwd\n"
+
+[[inputs]]
+at_tick = 150000
+uart = 0
+data = "write note.txt hello filesystem\nls\n"
+
+[[inputs]]
+at_tick = 350000
+uart = 0
+data = "cat note.txt\nrm note.txt\ncd ..\nrmdir docs\npwd\n"
+
+[assert]
+uart0_contains = "msh> ls\nnote.txt\nmsh> cat note.txt\nhello filesystem\nmsh> "
+uart0_not_contains = ["panic", "command not found", "error"]

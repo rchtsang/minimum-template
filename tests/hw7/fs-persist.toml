@@ -1,0 +1,10 @@
+# Selftest: files and directories persist on BLOCK_UNIT_FS across cache flush & remount.
+image = "../../build/tests/hw7/fs-persist/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+block0_media = "../../build/tests/hw7/fs-persist/fs.img"
+block1_media = "../../build/tests/hw7/fs-persist/swap.img"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000705]

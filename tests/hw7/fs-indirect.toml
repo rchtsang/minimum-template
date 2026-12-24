@@ -1,0 +1,10 @@
+# Selftest: 12 KiB files spanning direct and single-indirect blocks + reclaim.
+image = "../../build/tests/hw7/fs-indirect/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+block0_media = "../../build/tests/hw7/fs-indirect/fs.img"
+block1_media = "../../build/tests/hw7/fs-indirect/swap.img"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000703]

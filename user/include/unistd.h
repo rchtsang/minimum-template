@@ -100,4 +100,20 @@ int execv(const char *name, char *const argv[]);
  */
 void *sbrk(intptr_t increment);
 
+/* HW7: filesystem (nested directories and per-process working directory). */
+
+/* Removes regular file `path` (POSIX deferred reclaim if still open). */
+int unlink(const char *path);
+
+/* Removes empty directory `path` (only "." and ".." entries). */
+int rmdir(const char *path);
+
+/* Changes the calling process's working directory to `path`. */
+int chdir(const char *path);
+
+/* Writes the canonical NUL-terminated working directory path into `buf`
+   (length `len` bytes) and returns its length (excluding NUL), or -ERANGE
+   if `len` is too small. */
+long getcwd(char *buf, size_t len);
+
 #endif

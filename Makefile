@@ -40,6 +40,7 @@ DEPENDENCIES := $(KERNEL_OBJECTS:.o=.d) $(USER_RUNTIME_OBJECTS:.o=.d) $(USER_PRO
 ELF := $(BUILD)/kernel.elf
 IMAGE := $(BUILD)/minimum.img
 SWAP := $(BUILD)/swap.img
+FS_IMG := $(BUILD)/fs.img
 BOOT_ROM := bootloader/bootloader.bin
 
 ARCH_FLAGS := -mcpu=cortex-a9 -marm -mfloat-abi=soft
@@ -58,7 +59,7 @@ LIBGCC := $(shell $(CC) $(ARCH_FLAGS) -print-libgcc-file-name)
 
 all: $(ELF) $(USER_ELFS)
 
-image: $(IMAGE) $(SWAP)
+image: $(IMAGE) $(SWAP) $(FS_IMG)
 
 $(ELF): $(KERNEL_OBJECTS) platform/kernel.ld
 	@mkdir -p $(dir $@)
@@ -102,8 +103,12 @@ $(SWAP):
 	@mkdir -p $(dir $@)
 	dd if=/dev/zero of=$@ bs=4096 count=256 status=none
 
-run: $(IMAGE) $(SWAP)
-	$(MINEMU) run $(IMAGE) --boot-rom $(BOOT_ROM) --block1-media $(SWAP)
+$(FS_IMG): scripts/mkfs.py
+	@mkdir -p $(dir $@)
+	python3 scripts/mkfs.py $@
+
+run: $(IMAGE) $(SWAP) $(FS_IMG)
+	$(MINEMU) run $(IMAGE) --boot-rom $(BOOT_ROM) --block0-media $(FS_IMG) --block1-media $(SWAP)
 
 # A test NAME under tests/HW/ is NAME.toml, plus NAME.c when it is a selftest
 # and optional NAME.progs listing extra user module sources (from HW5).
@@ -111,8 +116,10 @@ test:
 	@test -n "$(TEST)" || { echo "usage: make test TEST=hw1/NAME" >&2; exit 2; }
 	@progs=""; if [ -f tests/$(TEST).progs ]; then progs="$$(tr '\n' ' ' < tests/$(TEST).progs)"; fi; \
 	if [ -f tests/$(TEST).c ]; then \
+	  rm -f build/tests/$(TEST)/fs.img; \
 	  $(MAKE) --no-print-directory BUILD=build/tests/$(TEST) SELFTEST=tests/$(TEST).c EXTRA_USER_PROGS="$$progs" image; \
 	else \
+	  rm -f $(FS_IMG); \
 	  $(MAKE) --no-print-directory EXTRA_USER_PROGS="$$progs" image; \
 	fi
 	$(MINEMU) test tests/$(TEST).toml

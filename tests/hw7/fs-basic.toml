@@ -1,0 +1,10 @@
+# Selftest: open/read/write/stat/O_TRUNC/unlink and POSIX deferred reclaim.
+image = "../../build/tests/hw7/fs-basic/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+block0_media = "../../build/tests/hw7/fs-basic/fs.img"
+block1_media = "../../build/tests/hw7/fs-basic/swap.img"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000702]

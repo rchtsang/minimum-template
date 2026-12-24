@@ -430,4 +430,70 @@ address right above the program's loaded ELF segments (`as->brk_base`):
 - **Aging (`VM_AGING`)** is an optional extension; kernels that do not
   implement it must return `-EINVAL` from `vm_set_policy(VM_AGING)`.
 
+## HW7: filesystem (`MINF` on block unit 0)
+
+**Interfaces you implement:**
+
+- `<kernel/fs.h>` (guided fill-in-the-blank skeleton in `kernel/fs/fs.c`):
+  `fs_mount`, `fs_open`, `fs_unlink`, `fs_mkdir`, `fs_rmdir`, `fs_chdir`,
+  `fs_getcwd`, `fs_stat`.
+- `<kernel/task.h>`: `task_current_cwd`, `task_set_cwd` (per-process working
+  directory inode, initialized to `FS_ROOT_INODE = 1` in `task_init()`,
+  inherited across `spawn`/`fork`, preserved across `execv`, isolated between
+  parent and forked child, and shared across sibling pthreads of the same
+  process).
+- `kernel/main.c`: call `fs_mount()` at boot before `selftest()`. If no disk
+  is attached on unit 0 (as in HW1–HW6 tests), `fs_mount()` returns `-EIO` and
+  `kernel_main()` continues normally.
+- `<kernel/syscall.h>`: handle `SYS_OPEN`, `SYS_UNLINK`, `SYS_STAT`,
+  `SYS_MKDIR`, `SYS_RMDIR`, `SYS_CHDIR`, and `SYS_GETCWD`.
+- `user/prog/msh.c`: add filesystem shell commands (`ls`, `cat`, `write`,
+  `mkdir`, `rm`, `rmdir`, `cd`, `pwd`) built strictly on the program API.
+
+**Supplied:**
+
+- `<kernel/fs.h>` (`lib/bcache.c`): 16-slot pinned 512-byte write-back LRU
+  block cache (`bcache_get`, `bcache_dirty`, `bcache_put`, `bcache_flush`,
+  `bcache_reset`) over `BLOCK_UNIT_FS` (unit 0).
+- `scripts/mkfs.py`: formats a `MINF` disk image (default 1024 blocks = 512 KiB,
+  64 inodes, root `/` with `.` and `..`). `Makefile` builds `$(BUILD)/fs.img`
+  and attaches `--block0-media $(BUILD)/fs.img` in `make run`.
+- User headers `<fcntl.h>`, `<dirent.h>`, `<sys/stat.h>`, plus `unlink`,
+  `rmdir`, `chdir`, `getcwd` in `<unistd.h>` and wrappers in `user/lib/syscalls.c`.
+
+**System calls, semantics, and required edge cases:**
+
+- **Path rules (all path-taking syscalls):**
+  - Paths starting with `/` resolve from `FS_ROOT_INODE`; relative paths resolve
+    from the calling process's working directory. Consecutive `/` are collapsed;
+    `.` and `..` traverse self and parent (`..` at `/` stays at `/`).
+  - Empty path `""` returns `-ENOENT`. Any path component longer than
+    `NAME_MAX` (27) or total path `>= PATH_MAX` (256) returns `-ENAMETOOLONG`.
+    A non-directory intermediate component returns `-ENOTDIR`; a missing
+    component returns `-ENOENT`. Invalid user pointers return `-EFAULT`.
+
+| Call | Requirement & required edge cases |
+|---|---|
+| `open(path, flags)` | Opens an existing file/directory or creates a regular file when `O_CREAT` is set. `O_TRUNC` truncates an existing writable regular file to size 0 (freeing its blocks). Opening a directory with `O_WRONLY`, `O_RDWR`, or `O_TRUNC` returns `-EISDIR`. Writing to `O_RDONLY` or reading from `O_WRONLY` returns `-EBADF`. Each `open()` creates an independent file description starting at offset 0; `dup2()` and `fork()` share the same open file description and offset. Reading a directory fd returns whole `struct dirent` records (skipping `d_ino == 0` slots; `len < sizeof(struct dirent)` returns `-EINVAL`; returns `0` at end of directory). Regular files support 12 direct blocks + 1 single-indirect block (128 pointers, 70 KiB max); exceeding capacity or running out of blocks/inodes returns `-ENOSPC`. |
+| `unlink(path)` | Removes regular file `path` (unlinking a directory returns `-EISDIR`; `.`/`..` returns `-EINVAL`/`-EISDIR`). **POSIX deferred reclaim:** removes the directory entry immediately (so subsequent `open`/`stat` by path return `-ENOENT`), while keeping the inode and its data/indirect blocks alive if any open file descriptor still references it; when the final open fd closes, all data/indirect blocks and the inode are freed. |
+| `stat(path, &st)` | Populates `st_ino`, `st_size`, and `st_mode` (`S_IFREG` or `S_IFDIR`). |
+| `mkdir(path, mode)` | Creates a directory containing `.` and `..` (`mode` ignored). Existing target returns `-EEXIST`; missing parent returns `-ENOENT`; non-directory parent returns `-ENOTDIR`. |
+| `rmdir(path)` | Removes an empty directory (only `.` and `..`). Non-directory returns `-ENOTDIR`; non-empty returns `-ENOTEMPTY`; root `/`, `.`, `..`, or an active `cwd`/open directory returns `-EBUSY` (or `-EINVAL`). |
+| `chdir(path)` | Sets the calling process's working directory (shared across sibling pthreads, inherited by `spawn`/`fork`, preserved by `execv`, isolated between parent and forked child). Non-directory returns `-ENOTDIR`; missing returns `-ENOENT`. |
+| `getcwd(buf, len)` | Writes the canonical NUL-terminated absolute path (`"/"` or `"/a/b"`, built by walking `..`) into `buf` and returns its length (excluding NUL). Returns `-ERANGE` if `len` is too small for the path plus NUL, or `-EFAULT` on invalid user pointers. |
+
+**Shell commands (new in HW7, `user/prog/msh.c`):**
+
+| Command | Behavior |
+|---|---|
+| `pwd` | Prints the current working directory followed by `\n`. |
+| `cd DIR` | Changes working directory via `chdir(DIR)`; prints an error line on failure. |
+| `ls [PATH]` | Opens `PATH` (default `"."`) and prints each entry's `d_name` followed by `\n`, skipping `"."` and `".."`. |
+| `cat FILE` | Opens `FILE` (`O_RDONLY`) and writes its contents to fd 1; prints an error line on failure. |
+| `write FILE WORDS...` | Opens `FILE` (`O_WRONLY \| O_CREAT \| O_TRUNC`), writes `WORDS...` separated by single spaces plus `\n`, and closes it. |
+| `mkdir DIR` | Creates directory `DIR` via `mkdir(DIR, 0)`. |
+| `rm FILE` | Removes regular file `FILE` via `unlink(FILE)`. |
+| `rmdir DIR` | Removes empty directory `DIR` via `rmdir(DIR)`. |
+
+
 

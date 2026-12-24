@@ -6,8 +6,10 @@
  * selftests (HW2-HW4 tests compiled into kernel.elf) call syscall_dispatch()
  * directly. Program source code is identical in both builds.
  */
+#include <fcntl.h>
 #include <semaphore.h>
 #include <spawn.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <uapi/errno.h>
 #include <uapi/syscall.h>
@@ -140,4 +142,33 @@ int sem_destroy(sem_t *sem) {
         sem->handle = -1;
     }
     return rc;
+}
+
+int open(const char *path, int flags) {
+    return (int)CALL(SYS_OPEN, path, flags, 0, 0);
+}
+
+int unlink(const char *path) {
+    return (int)CALL(SYS_UNLINK, path, 0, 0, 0);
+}
+
+int stat(const char *path, struct stat *st) {
+    return (int)CALL(SYS_STAT, path, st, 0, 0);
+}
+
+int mkdir(const char *path, mode_t mode) {
+    (void)mode;
+    return (int)CALL(SYS_MKDIR, path, 0, 0, 0);
+}
+
+int rmdir(const char *path) {
+    return (int)CALL(SYS_RMDIR, path, 0, 0, 0);
+}
+
+int chdir(const char *path) {
+    return (int)CALL(SYS_CHDIR, path, 0, 0, 0);
+}
+
+long getcwd(char *buf, size_t len) {
+    return CALL(SYS_GETCWD, buf, len, 0, 0);
 }

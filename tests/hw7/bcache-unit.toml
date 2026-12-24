@@ -1,0 +1,10 @@
+# Selftest: write-back block cache and mkfs.py superblock verification on unit 0.
+image = "../../build/tests/hw7/bcache-unit/minimum.img"
+boot_rom = "../../bootloader/bootloader.bin"
+block0_media = "../../build/tests/hw7/bcache-unit/fs.img"
+block1_media = "../../build/tests/hw7/bcache-unit/swap.img"
+max_ticks = 2000000
+
+[assert]
+uart0_not_contains = ["panic"]
+trace_values = [0x20000701]

@@ -51,4 +51,10 @@ pid_t task_waitpid(pid_t pid, int *status);
 /* Returns the current task's process ID (tgid). */
 pid_t task_current_pid(void);
 
+/* [student, HW7] Gets / sets the current process's working directory inode
+   (initialized to FS_ROOT_INODE = 1, inherited by spawn/fork, shared by
+   sibling pthreads in the same process). */
+uint32_t task_current_cwd(void);
+void task_set_cwd(uint32_t ino);
+
 #endif
